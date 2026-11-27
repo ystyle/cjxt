@@ -40,10 +40,15 @@ public func escapeInlineScript(text: String): String {
     text.replace("</", "<\\/").replace("<!--", "<\\!--")
 }
 
-func initialTreeScript(treeJson: String): String {
+func nonceAttr(nonce: String): String {
+    if (nonce != "") { " nonce=\"${nonce}\"" } else { "" }
+}
+
+func initialTreeScript(treeJson: String, nonce!: String = ""): String {
     if (treeJson == "") { return "" }
     let safe = escapeInlineScript(treeJson)
-    return "    <script>\n        window.__CJXT_INITIAL_TREE__ = ${safe};\n    </script>\n"
+    let attr = if (nonce != "") { " nonce=\"${nonce}\"" } else { "" }
+    return "    <script${attr}>\n        window.__CJXT_INITIAL_TREE__ = ${safe};\n    </script>\n"
 }
 
 
@@ -52,7 +57,8 @@ public func generateHtmlShell(
     config!: AppConfig = AppConfig(),
     extraCSS!: Array<String> = [],
     extraJS!: Array<String> = [],
-    initialTree!: String = ""
+    initialTree!: String = "",
+    nonce!: String = ""
 ): String {
     var jsHtml = ""
     for (url in extraJS) {
@@ -71,7 +77,7 @@ ${headTags(config, extraCSS: extraCSS)}    <style>
 </head>
 <body>
     <div id="app"></div>
-${scriptTags(config)}${jsHtml}${initialTreeScript(initialTree)}    <script>
+${scriptTags(config)}${jsHtml}${initialTreeScript(initialTree, nonce: nonce)}    <script${nonceAttr(nonce)}>
         var ui = new CangjieUI(document.getElementById('app'), "${sessionId}", window.__CJXT_INITIAL_TREE__ || null);
     </script>
 </body>

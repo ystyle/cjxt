@@ -108,7 +108,9 @@ public class PushInitWindowE2ETest {
 
         // 机制（确定性）：窗口内推送 → 回调**同步跑**，但补丁不发；开闸后补一次。
         // 没有窗口时，窗口内的推送会立刻把补丁发出去（客户端在空壳上收补丁）。
-        let session = match (app.sessions.get("e2e-initpush-1")) {
+        let sid = sidFromConnectedFrame(frames[0])
+        @Expect(sid != "", true)
+        let session = match (app.sessions.get(sid)) {
             case Some(s) => s
             case None =>
                 @Expect(false, true)
@@ -119,7 +121,7 @@ public class PushInitWindowE2ETest {
         app.suspendPushes(session)
         let before = App.sendPatchCount
         let ran = Box<Bool>(false)
-        let okPush = app.pushUpdate("e2e-initpush-1", { _ =>
+        let okPush = app.pushUpdate(sid, { _ =>
             ran.value = true
             sig.set("窗口内更新")
             PatchResult.ReRender

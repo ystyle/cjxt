@@ -72,6 +72,10 @@ public class Session {
     var inlinedTreeHash: String
     // 已同步给前端的 token（登录/登出后 context["token"] 变化时触发 AuthMsg）
     var syncedToken: String
+    // 上一次令牌恢复写入的上下文键（uid/isAdmin/token...）。
+    // 恢复失败或不带令牌重连时按这个集合精确撤销，不误伤 hdr.* 与业务键。
+    // 存在的理由：会话恢复若只看 sessionId，任何拿到 sid 的连接都会继承前一个用户的身份。
+    var authContextKeys: ArrayList<String>
     // 进行中的 WS 二进制上传（单流：binary 帧无元数据，同一连接一个活跃上传）
     var upload: Option<UploadState>
     // 当前页面树上的组件：路径 → 组件实例（渲染时登记）。
@@ -103,6 +107,7 @@ public class Session {
         this.deferred = false
         this.inlinedTreeHash = ""
         this.syncedToken = ""
+        this.authContextKeys = ArrayList<String>()
         this.upload = None
         this.components = HashMap<String, Component>()
         this.connected = false

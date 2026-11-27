@@ -310,6 +310,9 @@ class CangjieUI {
     handleMsg(msg) {
         switch (msg.kind) {
             case 'connected':
+                // 会话 id 由服务端分配：客户端带了失效/伪造的 sid 时会拿到一个新 id，
+                // 必须立刻采纳，否则后续消息与重连都指向不存在的会话。
+                if (msg.sessionId) this.sessionId = msg.sessionId;
                 this.send({ type: 'ack', event: 'mount', sessionId: this.sessionId });
                 break;
             case 'patch':

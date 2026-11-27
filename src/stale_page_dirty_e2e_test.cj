@@ -89,21 +89,23 @@ public class StalePageDirtyE2ETest {
             return
         }
         ws.write(WebSocketFrameType.TextWebFrame, "{\"sessionId\":\"e2e-stale-1\"}".toArray())
-        let _ = ws.read() // connected
+        let connected = ws.read() // connected
+        let sid = sidFromConnectedFrame(String.fromUtf8(connected.payload))
+        @Expect(sid != "", true)
         let _ = ws.read() // 初始整树
 
         // 导航到 A：渲染出订阅共享信号的嵌套组件
         ws.write(WebSocketFrameType.TextWebFrame,
-            "{\"type\":\"navigate\",\"path\":\"/stale-probe-a\",\"sessionId\":\"e2e-stale-1\"}".toArray())
+            "{\"type\":\"navigate\",\"path\":\"/stale-probe-a\",\"sessionId\":\"${sid}\"}".toArray())
         let _ = ws.read() // A 的整树
         // 导航到 B：旧实现只换树，A 的组件实例仍订阅着 stale
         ws.write(WebSocketFrameType.TextWebFrame,
-            "{\"type\":\"navigate\",\"path\":\"/stale-probe-b\",\"sessionId\":\"e2e-stale-1\"}".toArray())
+            "{\"type\":\"navigate\",\"path\":\"/stale-probe-b\",\"sessionId\":\"${sid}\"}".toArray())
         let _ = ws.read() // B 的整树
 
         // 同时改两个信号：stale 只有已离树的旧组件在读，live 由当前页面 B 在读
         // （后者保证无论修没修，都至少有一个补丁下发，测试不会卡在 read 上）
-        let _ = app.pushUpdate("e2e-stale-1", { _ =>
+        let _ = app.pushUpdate(sid, { _ =>
             stale.set("s1")
             live.set("l1")
             PatchResult.ReRender

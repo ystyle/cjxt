@@ -207,11 +207,40 @@ public struct Router {
 // ---- WS 协议消息类型 ----
 
 public struct ConnectedMsg <: JsonSerializable {
-    public init() {}
+    // 服务端分配的会话 id。客户端带了一个服务端不认识的 sid（会话已过期/被回收）时，
+    // 服务端不再沿用客户端的值，而是新建并把新 id 回给前端 —— 客户端据此更新本地状态。
+    let sessionId: String
+
+    public init(sessionId!: String = "") {
+        this.sessionId = sessionId
+    }
 
     public func toJson(w: JsonWriter): Unit {
         w.startObject()
         w.writeName("kind").writeValue("connected")
+        if (this.sessionId != "") {
+            w.writeName("sessionId").writeValue(this.sessionId)
+        }
+        w.endObject()
+    }
+}
+
+/// 协议层错误帧：客户端发来的消息解析不了/类型不认识/必填字段缺失时回一条，
+/// 而不是静默丢弃（静默会让下游误判"消息丢了"，也无法区分"不支持"与"网络问题"）。
+public struct ErrorMsg <: JsonSerializable {
+    let code: String
+    let message: String
+
+    public init(code: String, message: String) {
+        this.code = code
+        this.message = message
+    }
+
+    public func toJson(w: JsonWriter): Unit {
+        w.startObject()
+        w.writeName("kind").writeValue("error")
+        w.writeName("code").writeValue(this.code)
+        w.writeName("message").writeValue(this.message)
         w.endObject()
     }
 }

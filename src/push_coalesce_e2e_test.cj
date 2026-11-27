@@ -62,12 +62,14 @@ public class PushCoalesceE2ETest {
         }
         ws.write(WebSocketFrameType.TextWebFrame, "{\"sessionId\":\"e2e-c-1\"}".toArray())
         let f1 = ws.read() // connected
+        let sid = sidFromConnectedFrame(String.fromUtf8(f1.payload))
+        @Expect(sid != "", true)
         let f2 = ws.read() // full tree
 
         // 5 次 pushUpdate 突发（模拟流式 token），应合并为 1 次 sendPatch
         for (i in 1..=5) {
             let v = i
-            app.pushUpdate("e2e-c-1", { _ =>
+            app.pushUpdate(sid, { _ =>
                 sig.set(v)
                 PatchResult.ReRender
             })

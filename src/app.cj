@@ -52,6 +52,9 @@ public class App {
     var sessionContextFactory: Option<(HashMap<String, String>) -> SessionContext> = None
     // stdx ServerBuilder 定制（默认空操作；见 serverBuilder()）
     var builderFn: (ServerBuilder) -> Unit = { _ => () }
+    // WS 握手 Origin 白名单：空 = 只允许同源（见 ws_origin.cj）；
+    // "*" = 不校验，仅测试/内网用。
+    var allowedOrigins = ArrayList<String>()
     var cssBlobs = HashMap<String, String>()
     var jsBlobs = HashMap<String, String>()
     var staticRoutes = ArrayList<(String, String)>()
@@ -60,6 +63,9 @@ public class App {
     // WS 二进制上传的存储配置（serveUpload 时写入；未调用则 WS 上传被拒绝）
     var uploadDir: String = ""
     var uploadPrefix: String = ""
+    // 上传端点的鉴权钩子：默认**拒绝**。
+    // 框架无法判断"谁该传文件"，默认放行会让匿名用户拿到写盘能力（安全测试 P1）。
+    var uploadAuthorize: (TangHttpContext) -> Bool = { _ => false }
     // sendPatch 调用计数（诊断/测试用：验证推送合并——N 次 pushUpdate → 1 次 sendPatch）
     public static var sendPatchCount: Int64 = 0
 
@@ -107,6 +113,15 @@ public class App {
         this
     }
 
+    /// 配置 WebSocket 握手的跨源白名单。空 = 同源；"*" = 全放行（仅测试）。
+    public func allowOrigins(origins: Array<String>): App {
+        this.allowedOrigins.clear()
+        for (o in origins) {
+            this.allowedOrigins.add(o)
+        }
+        this
+    }
+
     public func addCSS(css: String): App {
         let hash = css.hashCode().toString().replace("-", "0")[0..8]
         this.cssBlobs.add(hash, css)
@@ -130,19 +145,86 @@ public class App {
     }
 
     public func serveStatic(prefix: String, dir: String): App {
+        // 只登记，挂载统一在 setupRoutes 里做：
+        // 这里再挂一次会和 setupRoutes 的同名路由重复注册，两个 handler 串行执行，
+        // 后一个会把前一个的 404（路径穿越拦截）覆盖成 200。
         this.staticRoutes.add((prefix, dir))
-        this.tangApp.get("${prefix}/*", staticFiles(dir, [withPrefix(prefix)]))
         this
+    }
+
+    /// 挂载静态目录：先过路径安全检查，再交给 tang 的 FileServer。
+    /// 不赌下游规范化 —— 实测编码后的 `..` 能穿过去（见 static_guard.cj 注释）。
+    private func mountStatic(prefix: String, dir: String): Unit {
+        let handler = staticFiles(dir, [withPrefix(prefix)])
+        this.tangApp.get("${prefix}/*", { ctx =>
+            if (staticPathUnsafe(ctx.path())) {
+                // 一次调用同时写状态与正文：拆成 status() + writeString() 时
+                // 后续链路上的 handler 可能把状态覆盖回 200。
+                ctx.writeStringWithCode(404u16, "Not Found")
+            } else {
+                handler(ctx)
+            }
+        })
+    }
+
+    /// 上传文件的下载/预览端点。
+    ///
+    /// 呈现策略见 upload_policy.cj：文本类以 text/plain 内联（源码预览，HTML 也只显示成字），
+    /// 其余一律 octet-stream + attachment；两种都带 nosniff，预览另加 CSP sandbox。
+    /// `?download=1` 可强制下载。
+    private func serveUploadedFile(ctx: TangHttpContext, prefix: String, dir: String): Unit {
+        if (!this.uploadAuthorize(ctx)) {
+            ctx.writeStringWithCode(403u16, "Forbidden")
+            return
+        }
+        let fullPath = ctx.path()
+        let base = prefix + "/"
+        if (!fullPath.startsWith(base)) {
+            ctx.writeStringWithCode(404u16, "Not Found")
+            return
+        }
+        match (uploadFileBaseName(fullPath[base.size..fullPath.size])) {
+            case None => ctx.writeStringWithCode(404u16, "Not Found")
+            case Some(name) =>
+                let force = match (ctx.query("download")) {
+                    case Some(v) => v == "1" || v == "true"
+                    case None => false
+                }
+                let (ctype, disp) = uploadContentPolicy(name, force)
+                var bytes: Array<UInt8> = []
+                try {
+                    bytes = File.readFrom(Path(dir + "/" + name))
+                } catch (e: Exception) {
+                    ctx.writeStringWithCode(404u16, "Not Found")
+                    return
+                }
+                ctx.contentType(ctype)
+                    .append("X-Content-Type-Options", "nosniff")
+                    .append("Content-Security-Policy", "default-src 'none'; sandbox")
+                    .append("Content-Disposition", contentDisposition(disp, name))
+                    .write(bytes)
+        }
     }
 
     // 上传端点：POST prefix → JSON {name, data(base64)} → 解码存盘 → 返回 {name,url,size}
     // 同时把 dir 静态暴露在 prefix 下供访问。
     // 说明：客户端用 FileReader 读为 base64 后 POST JSON（绕开 tang multipartForm 的挂起问题）。
-    public func serveUpload(prefix: String, dir: String): App {
+    /// 注册上传端点（POST 上传 + GET 预览/下载），并挂载上传目录。
+    ///
+    /// `authorize` 默认**拒绝**：必须显式给出「谁可以上传」的判断，
+    /// 否则匿名用户就能往磁盘写文件（安全测试 P1）。鉴权同时作用于上传与下载/预览。
+    public func serveUpload(prefix: String, dir: String, authorize!: (TangHttpContext) -> Bool = { _ => false }): App {
         this.uploadPrefix = prefix
         this.uploadDir = dir
-        this.serveStatic(prefix, dir)
+        this.uploadAuthorize = authorize
+        // 下载/预览走专用端点，不再用 serveStatic：
+        // 上传内容不可信，按文件自带类型（text/html、image/svg+xml）渲染就是同源 XSS。
+        this.tangApp.get("${prefix}/*", { ctx => this.serveUploadedFile(ctx, prefix, dir) })
         this.tangApp.post(prefix) { ctx =>
+            if (!this.uploadAuthorize(ctx)) {
+                ctx.jsonWithCode(403, UploadResult("", "", 0))
+                return
+            }
             try {
                 let raw = String.fromUtf8(ctx.bodyRaw())
                 let name = extractQuotedAfter(raw, "\"name\":\"")
@@ -200,7 +282,7 @@ public class App {
             case None => return None
         }
         let session = this.sessions.get(sid).getOrThrow()
-        Some((sid, this.generatePageDocument(session)))
+        Some((sid, this.generatePageDocument(session, nextId())))
     }
 
     /**
@@ -304,7 +386,7 @@ public class App {
             this.tangApp.get(tangPath, { ctx => this.renderHTTP(ctx) })
         }
         for ((prefix, dir) in this.staticRoutes) {
-            this.tangApp.get("${prefix}/*", staticFiles(dir, [withPrefix(prefix)]))
+            this.mountStatic(prefix, dir)
         }
         this.tangApp.get("${bp}/ws", { ctx => this.upgradeWS(ctx) })
         if (this.cssBlobs.size > 0) {
@@ -410,6 +492,11 @@ public class App {
         // 名统一转小写，查询时不用记原始大小写。
         for ((hname, hvals) in ctx.request.headers) {
             let lower = hname.toAsciiLower()
+            // 凭据类头不进会话上下文：context 会流经守卫、页面逻辑与日志，
+            // 不是放密钥的地方（安全测试报告 P2）。
+            if (isSensitiveRequestHeader(lower)) {
+                continue
+            }
             // Collection<String> 不支持下标，用迭代器取第一个
             for (v in hvals) {
                 session.context["hdr." + lower] = v
@@ -460,10 +547,17 @@ public class App {
         session.tree = tree
         session.refreshHandlers(tree)
 
+        // 每次响应一个 nonce：内联脚本必须带上它，CSP 才允许执行。
+        // （内联脚本是首屏的一部分：初始树 + CangjieUI 引导。）
+        let pageNonce = nextId()
         ctx.contentType("text/html; charset=utf-8")
             .append("Cache-Control", "no-store, no-cache, must-revalidate")
             .append("Pragma", "no-cache")
-            .writeString(this.generatePageDocument(session))
+            .append("X-Content-Type-Options", "nosniff")
+            .append("X-Frame-Options", "DENY")
+            .append("Referrer-Policy", "no-referrer")
+            .append("Content-Security-Policy", this.cspHeader(pageNonce))
+            .writeString(this.generatePageDocument(session, pageNonce))
     }
 
     /**
@@ -472,7 +566,16 @@ public class App {
      * 初始树直接内联进首屏：页面不必等 WS 建连才显示内容（首屏 = 一次 HTTP 往返，
      * 无白屏窗口）；同时记下这棵树的指纹，WS 连上时若服务端待发树与之一致就不再重复下发。
      */
-    private func generatePageDocument(session: Session): String {
+    /// 默认 CSP：脚本只允许同源 + 本次 nonce；其余按最小可用集合收口。
+    /// 应用需要放宽时用 AppConfig.csp（支持 {nonce} 占位符）。
+    func cspHeader(nonce: String): String {
+        if (this.config.csp != "") {
+            return this.config.csp.replace("{nonce}", nonce)
+        }
+        "default-src 'self'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    }
+
+    private func generatePageDocument(session: Session, nonce: String): String {
         let cssLinks = ArrayList<String>()
         for ((hash, _) in this.cssBlobs) {
             cssLinks.add("${this.config.basePath}/_cjxt/css/${hash}.css")
@@ -488,7 +591,8 @@ public class App {
             config: this.config,
             extraCSS: cssLinks.toArray(),
             extraJS: jsLinks.toArray(),
-            initialTree: initialTree
+            initialTree: initialTree,
+            nonce: nonce
         )
     }
 
@@ -593,10 +697,10 @@ public class App {
             let hash = hashPart.replace(".css", "")
             match (this.cssBlobs.get(hash)) {
                 case Some(css) => ctx.contentType("text/css").writeString(css)
-                case None => ctx.status(404).writeString("Not found")
+                case None => ctx.writeStringWithCode(404u16, "Not found")
             }
         } else {
-            ctx.status(404).writeString("Not found")
+            ctx.writeStringWithCode(404u16, "Not found")
         }
     }
 
@@ -609,14 +713,28 @@ public class App {
             let hash = hashPart.replace(".js", "")
             match (this.jsBlobs.get(hash)) {
                 case Some(js) => ctx.contentType("application/javascript").writeString(js)
-                case None => ctx.status(404).writeString("Not found")
+                case None => ctx.writeStringWithCode(404u16, "Not found")
             }
         } else {
-            ctx.status(404).writeString("Not found")
+            ctx.writeStringWithCode(404u16, "Not found")
         }
     }
 
     private func upgradeWS(ctx: TangHttpContext): Unit {
+        // Origin 校验必须在 upgrade 之前：一旦升级成功，协议层就没有拒绝的时机了。
+        let origin = match (ctx.getHeader("Origin")) {
+            case Some(v) => v
+            case None => ""
+        }
+        let host = match (ctx.getHeader("Host")) {
+            case Some(v) => v
+            case None => ""
+        }
+        if (!wsOriginAllowed(origin, host, this.allowedOrigins.toArray())) {
+            println("[ws] origin rejected: " + origin)
+            ctx.writeStringWithCode(403u16, "origin not allowed")
+            return
+        }
         try {
             this.upgradeWSInner(ctx)
         } catch (e: Error) {
@@ -646,15 +764,16 @@ public class App {
         if (sid != "") {
             match (sessions.get(sid)) {
                 case Some(session) =>
-                    println("cjxt-ws: RESUME sid=" + sid + " path=" + session.path)
+                    println("cjxt-ws: RESUME sid=" + maskSessionId(sid) + " path=" + session.path)
                     this.resumeSession(sink, session, token)
                 case None =>
-                    println("cjxt-ws: NEW(sid-miss) sid=" + sid)
-                    this.newSession(sink, sid)
+                    // 客户端给的 sid 不认识（过期/被回收/伪造）：新建，且不沿用该 id。
+                    println("cjxt-ws: NEW(sid-miss) sid=" + maskSessionId(sid))
+                    this.newSession(sink)
             }
         } else {
             println("cjxt-ws: NEW(no-sid)")
-            this.newSession(sink, sessions.generateId())
+            this.newSession(sink)
         }
     }
 
@@ -667,6 +786,16 @@ public class App {
         if (token != "") {
             restored = this.restoreToken(session, token)
         }
+        // 没有令牌（或令牌校验失败）时必须撤销已有身份：
+        // 否则任何拿到 sessionId 的连接都能继承前一个用户的 uid/isAdmin（会话接管）。
+        //
+        // 判据是「上下文里有没有 token」而不是「无条件清空」：匿名会话的上下文
+        // 里可能存着页面级 app 状态（计数器、筛选条件…），清掉会破坏断线重连的状态延续。
+        let hadIdentity = match (session.context.get(TOKEN_KEY)) {
+            case Some(v) => !v.isEmpty()
+            case None => false
+        }
+        let revoked = if (!restored && hadIdentity) { this.revokeRestoredContext(session) } else { false }
         // HTTP 阶段守卫未通过时渲染的是登录页占位；令牌就绪后按 session.path
         // 重新渲染（守卫再次执行：通过 → 原页面，未通过 → 登录页）
         var sendFull = false
@@ -677,6 +806,11 @@ public class App {
             // 公开页（HTTP 期守卫放行）不会走 deferred 分支：令牌恢复后必须就地重渲
             // 一次，否则首屏「未登录」版本（如公开导航里的管理入口）会被原样沿用
             this.rerenderInPlace(session)
+        } else if (revoked) {
+            // 身份被撤销：按当前页重跑守卫（受保护页会渲染成登录页占位）
+            session.deferred = true
+            let _ = this.rerenderDeferred(session)
+            session.deferred = false
         }
         let state = SessionState(session.page, session.path)
         // session.tree **已经**在产生它的那条路径上套过 layout 了：
@@ -729,12 +863,49 @@ public class App {
             case Some(m) => m
             case None => return false
         }
+        // 先撤销上一次恢复写下的键（可能是另一个用户），再写本次的：
+        // 同一会话被不同令牌恢复时，旧身份不能残留。
+        let _ = this.clearSessionIdentity(session)
         for ((k, v) in ctxMap) {
             session.context[k] = v
+            session.authContextKeys.add(k)
         }
         session.context[TOKEN_KEY] = token
+        session.authContextKeys.add(TOKEN_KEY)
         session.syncedToken = token
         notifySessionContext(session.sessionContext)
+        true
+    }
+
+    /// 撤销令牌恢复写入的鉴权上下文（登出 / 恢复失败 / 无令牌重连）。
+    /// 返回是否真的撤销过 —— 调用方据此决定要不要按当前页重跑守卫。
+    /// （不标 private：同包测试要覆盖「无令牌重连必须丢失身份」）
+    func revokeRestoredContext(session: Session): Bool {
+        if (!this.clearSessionIdentity(session)) {
+            return false
+        }
+        notifySessionContext(session.sessionContext)
+        true
+    }
+
+    /// 清掉所有非请求头键（不通知）：身份也可能是动作（登录 action）直接写进上下文的，
+    /// 只撤「恢复写入的那几个键」会漏掉这条路径。
+    /// 拆成不通知的版本，是为了「先清空再写入」时只发一次上下文变更通知。
+    func clearSessionIdentity(session: Session): Bool {
+        let stale = ArrayList<String>()
+        for ((k, _) in session.context) {
+            if (!k.startsWith("hdr.")) {
+                stale.add(k)
+            }
+        }
+        if (stale.size == 0) {
+            return false
+        }
+        for (k in stale) {
+            session.context.remove(k)
+        }
+        session.authContextKeys.clear()
+        session.syncedToken = ""
         true
     }
 
@@ -778,9 +949,12 @@ public class App {
         }
     }
 
-    private func newSession(sink: PageSink, sid: String): Unit {
+    /// 新建会话：**sessionId 一律由服务端生成**。
+    /// 不接受客户端指定的 id —— 否则客户端可以预置一个已知 id 再诱导浏览器复用
+    /// （会话固定），且两个连接可能撞进同一会话。新 id 通过 ConnectedMsg 回给前端。
+    private func newSession(sink: PageSink): Unit {
         match (RouteRegistry.global().create("/")) {
-            case Some(page) => startSession(sink, sid, page)
+            case Some(page) => startSession(sink, sessions.generateId(), page)
             case None => sink.close()
         }
     }
@@ -832,7 +1006,7 @@ public class App {
         let state = SessionState(page, "/")
         session.path = "/"
         this.initSignals(sink, state, session)
-        sinkSendJson(sink, ConnectedMsg())
+        sinkSendJson(sink, ConnectedMsg(sessionId: session.id))
         sinkSendJson(sink, CombinedPatchMsg([], [TreePatchEntry("replace", "", Some(session.tree))]))
         sendTitle(sink, "/")
         this.drainPushes(session)
@@ -896,7 +1070,8 @@ public class App {
 
     /// 一条页面入站文本消息的分发（WS 文本帧与宿主绑定共用同一套语义）。
     /// 返回是否命中已知消息类型（未知类型不算分发）。
-    private func dispatchInbound(sink: PageSink, state: SessionState, session: Session, raw: String): Bool {
+    /// （不标 private：同包测试要覆盖「未知消息必须回错误帧」）
+    func dispatchInbound(sink: PageSink, state: SessionState, session: Session, raw: String): Bool {
         let t = readField(raw, "type")
         if (t == "ack") {
             let ev = readField(raw, "event")
@@ -908,19 +1083,29 @@ public class App {
             return true
         } else if (t == "action") {
             let name = readField(raw, "name")
-            if (name != "") {
-                let params = readActionParams(raw)
-                this.dispatchAction(sink, state, session, name, params)
+            if (name == "") {
+                sinkSendJson(sink, ErrorMsg("bad_action", "action name is required"))
+                return true
             }
+            let params = readActionParams(raw)
+            this.dispatchAction(sink, state, session, name, params)
             return true
         } else if (t == "bind") {
             let name = readField(raw, "name")
             let value = readBindValue(raw)
-            if (name != "") { this.dispatchBind(sink, state, session, name, value) }
+            if (name == "") {
+                sinkSendJson(sink, ErrorMsg("bad_bind", "bind name is required"))
+                return true
+            }
+            this.dispatchBind(sink, state, session, name, value)
             return true
         } else if (t == "navigate") {
             let path = readField(raw, "path")
-            if (path != "") { this.handleNavigate(sink, state, session, path) }
+            if (path == "") {
+                sinkSendJson(sink, ErrorMsg("bad_navigate", "navigate path is required"))
+                return true
+            }
+            this.handleNavigate(sink, state, session, path)
             return true
         } else if (t == "dom_result") {
             let txId = readField(raw, "txId")
@@ -931,7 +1116,10 @@ public class App {
             this.handleUploadBegin(sink, state, session, raw)
             return true
         }
-        return false
+        // 解析不出 type（非 JSON / 结构不对）或类型不认识：统一回错误帧。
+        let detail = if (t == "") { "unparseable message (expected JSON with type)" } else { "unsupported message type: " + t }
+        sinkSendJson(sink, ErrorMsg("unknown_message", detail))
+        false
     }
 
     // ============ WS 二进制帧流式上传 ============
@@ -1655,6 +1843,14 @@ func hexVal(c: UInt32): Int64 {
 }
 
 /// 读 `"key": "value"` / `"key":"value"` 的字符串值（容忍冒号后空白）
+/// 日志里只留前 8 个字符：完整 sid 等价于会话凭据，不能落日志。
+func maskSessionId(sid: String): String {
+    if (sid.size <= 8) {
+        return sid
+    }
+    sid[0..8] + "…"
+}
+
 private func readField(raw: String, field: String): String {
     let runes = raw.toRuneArray()
     match (findSubRunes(runes, "\"${field}\":")) {

@@ -6,7 +6,8 @@ import std.convert.*
 
 // ============ Upload 上传（对齐 Element Plus，服务端驱动 + 客户端 XHR） ============
 //
-// 服务端：App.serveUpload("/_cjxt/uploads", "uploads") —— POST multipart 存文件，返回 {name,url,size}
+// 服务端：App.serveUpload("/_cjxt/uploads", "uploads", authorize: { _ => true }) ——
+// POST 存文件，返回 {name,url,size}；authorize 默认拒绝，必须显式放开（安全默认值）
 // 客户端：隐藏 file input（data-upload-input + data-upload）change 后 XHR 上传；成功后按
 //   data-action-uploaded（稳定 handler id）dispatch action，服务端 handler 把文件加入 files 信号。
 // 组件：Upload(url).files(Signal<ArrayList<UploadFile>>).onUploaded(cb)

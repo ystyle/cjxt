@@ -6,6 +6,7 @@ import cjxt.components.*
 import examples.showcase.{ShowcaseState, siteCss}
 
 main() {
+    startUploadCleanup("uploads")
     App()
         // 样式统一走 cssBlobs（见 shared.cj 的 siteCss 注释）：
         // UseComponent() 内联组件库（EP）样式，addCSS(siteCss()) 内联演示站自己的样式。
@@ -13,7 +14,9 @@ main() {
         .configure(AppConfig())
         .UseComponent()
         .addCSS(siteCss())
-        .serveUpload("/_cjxt/uploads", "uploads")
+        // 演示站允许匿名上传（authorize 默认拒绝，这里显式放开）；
+        // 上传目录每 5 分钟清一次，避免演示实例被当图床用（见 startUploadCleanup）
+        .serveUpload("/_cjxt/uploads", "uploads", authorize: { _ => true })
         .state<CounterState>({ => CounterState() })
         .state<InputsState>({ => InputsState() })
         .state<TodoState>({ => TodoState() })

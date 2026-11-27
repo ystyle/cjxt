@@ -50,6 +50,7 @@ export default defineConfig({
           items: [
             { text: '项目结构', link: '/docs/scaling-up/project-structure' },
             { text: '会话与 WebSocket', link: '/docs/scaling-up/session' },
+            { text: '文件上传：鉴权与清理', link: '/docs/scaling-up/upload' },
             { text: '宏系统', link: '/docs/scaling-up/macros' },
           ],
         },

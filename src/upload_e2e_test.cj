@@ -36,7 +36,7 @@ public class UploadE2ETest {
         let dir = Directory.createTemp("/tmp")
         let dirStr = dir.toString()
         RouteRegistry.global().register("/", { => div([text("upload-e2e")]) })
-        let app = App().host("127.0.0.1").port(UploadE2ETest.port).serveUpload("/_cjxt/up", dirStr)
+        let app = App().host("127.0.0.1").port(UploadE2ETest.port).serveUpload("/_cjxt/up", dirStr, authorize: { _ => true })
         let serveErr = Box<Option<Exception>>(None)
         spawn {
             try {

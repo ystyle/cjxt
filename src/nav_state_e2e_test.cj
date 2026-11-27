@@ -49,11 +49,14 @@ public class NavStateE2ETest {
         }
         sleep(Duration.millisecond * 300)
 
-        let sid = "nav-probe-1"
         let client = ClientBuilder().build()
         let (ws, _) = WebSocket.upgradeFromClient(client,
             URL.parse("ws://127.0.0.1:${NavStateE2ETest.port}/ws"))
-        ws.write(WebSocketFrameType.TextWebFrame, "{\"sessionId\":\"${sid}\"}".toArray())
+        ws.write(WebSocketFrameType.TextWebFrame, "{\"sessionId\":\"nav-probe-1\"}".toArray())
+        // 会话 id 由服务端分配：从 connected 帧取实际 id，不要在测试里假设它
+        let connected = ws.read()
+        let sid = sidFromConnectedFrame(String.fromUtf8(connected.payload))
+        @Expect(sid != "", true)
         sleep(Duration.millisecond * 200)
 
         // 写 AppState
