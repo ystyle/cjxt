@@ -9,12 +9,15 @@ public class SelectOption <: Component {
     var _children: Array<IComponent>
     var _value: String
     var _disabled: Bool = false
+    var _title: String = ""
 
     public init(children: Array<IComponent>, value: String) {
         this._children = children
         this._value = value
     }
     public func disabled(): SelectOption { this._disabled = true; this }
+    /** 悬停提示（title）：选项文本被省略号截断时还能看到完整内容。 */
+    public func title(t: String): SelectOption { this._title = t; this }
 
     public func render(): IComponent { VNode("li", this._children, attrs: Some(HashMap<String, String>([("class", "el-select-dropdown__item")]))) }
 
@@ -25,6 +28,7 @@ public class SelectOption <: Component {
         if (highlighted) { cls = "${cls} is-hovering" }
         let a = HashMap<String, String>([("class", cls), ("role", "option"), ("aria-selected", if (selected) { "true" } else { "false" })])
         if (disabled) { a["aria-disabled"] = "true" }
+        if (this._title != "") { a["title"] = this._title }
         a
     }
 
@@ -170,7 +174,8 @@ public class Select <: Component {
             let label = this.findLabel(currentValue)
             let displayValue = if (label != "") { label } else { this._placeholder }
             let placeholderCls = if (label == "") { "el-select__selected-item el-select__placeholder is-transparent" } else { "el-select__selected-item" }
-            selectionChildren.add(VNode("span", [text(displayValue)], attrs: Some(HashMap<String, String>([("class", placeholderCls)]))))
+            selectionChildren.add(VNode("span", [text(displayValue)], attrs: Some(HashMap<String, String>([
+                ("class", placeholderCls), ("title", displayValue)]))))
         }
         // 搜索输入（EP 恒渲染，非 filterable 时 input-wrapper 带 is-hidden 出流外；
         // 本实现 filterable 才渲染输入，非 filterable 由 wrapper 点击/键盘保持交互）

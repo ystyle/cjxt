@@ -56,6 +56,16 @@ public class SelectClickTest {
             .bindOpen(open)
         @Expect(countOf(renderJson(sel), "el-select-dropdown__item"), 0)
     }
+
+    @TestCase
+    // 长选项靠 title 看全：选中值与（展开时的）下拉选项都要带 title
+    public func longLabelExposesTitle(): Unit {
+        let label = "opendesign/deepseek-v4.1-flash-1214"
+        let sel = Select([SelectOption([text(label)], "a").title(label)])
+            .bind(Signal<String>("a"))
+            .bindOpen(Signal<Bool>(true))
+        @Expect(countOf(renderJson(sel), "\"title\":\"" + label + "\""), 2)
+    }
 }
 
 /** 渲染并序列化（序列化会带上 actions，便于断言绑定数量） */
