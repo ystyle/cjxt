@@ -15,6 +15,12 @@ export default defineConfig({
     nav: [
       { text: '文档', link: '/docs/quick-start' },
       { text: '核心概念', link: '/essentials/architecture' },
+      {
+        text: '组件库',
+        link: 'https://cjxt.ystyle.top/showcase',
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      },
       { text: 'API', link: '/reference/api' },
     ],
     sidebar: {
