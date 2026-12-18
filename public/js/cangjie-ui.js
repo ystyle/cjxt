@@ -204,7 +204,8 @@ class CangjieUI {
                     name = kd;
                 } else {
                     const enter = el.getAttribute('data-action-keydown_enter');
-                    if (enter && e.key === 'Enter') name = enter;
+                    // Shift+Enter 是文本域换行，不当作提交动作。
+                    if (enter && e.key === 'Enter' && !e.shiftKey) name = enter;
                 }
             } else {
                 name = el.getAttribute('data-action-keyup');
@@ -715,7 +716,12 @@ class CangjieUI {
             if (el.dataset.bindDirty) { send(); clearDirty(); }
         });
         el.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') { clearTimeout(timer); send(); }
+            if (e.key === 'Enter') {
+                // 带 keydown_enter 的控件由专属动作处理回车：这里若抢先发 bind，
+                // 服务端会先重渲染，把刚输入的内容（以及 Shift+Enter 刚产生的换行）冲掉。
+                if (el.hasAttribute('data-action-keydown_enter')) return;
+                clearTimeout(timer); send();
+            }
         });
     }
     // 虚拟滚动容器：rAF 节流上报 scrollTop（通过 bind 消息，value=scrollTop）

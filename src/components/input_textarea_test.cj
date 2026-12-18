@@ -51,4 +51,11 @@ public class InputTextareaTest {
         @Expect(json.contains("data-bind-id"), false)
         @Expect(json.contains("随便写点"), true)
     }
+
+    @TestCase
+    public func textareaKeydownEnterIsAttached(): Unit {
+        let json = inputRenderJson(Input().textarea().onKeydownEnter({ ctx => PatchResult.ReRender }))
+        @Expect(json.contains("keydown_enter"), true)
+    }
+
 }

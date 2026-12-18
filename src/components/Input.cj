@@ -22,6 +22,7 @@ public class Input <: Component {
     var _readonly: Bool = false
     var _maxLength: Int64 = -1
     var _keydownH: Option<ActionHandler> = None
+    var _keydownEnterH: Option<ActionHandler> = None
 
     public init() {}
     public func placeholder(v: String): Input { this._placeholder = v; this }
@@ -55,6 +56,17 @@ public class Input <: Component {
     public func maxLength(v: Int64): Input { this._maxLength = v; this }
     public func bind(signal: Signal<String>): Input { this._signal = Some(signal); this }
     public func onKeydown(h: ActionHandler): Input { this._keydownH = Some(h); this }
+    /**
+     * 只在回车（不带 Shift）时触发，前端会阻止默认换行；Shift+Enter 留给文本域换行。
+     *
+     * 与 onKeydown 的区别不只是少一次服务端判断：通用 keydown 不能 preventDefault
+     * （否则退格和字符键都被破坏），回车会被默认插进 textarea，随后服务端重渲染
+     * 又把新行冲掉。聊天输入框这类"回车提交、Shift+Enter 换行"的场景用这个入口。
+     */
+    public func onKeydownEnter(h: ActionHandler): Input {
+        this._keydownEnterH = Some(h)
+        this
+    }
 
     public func render(): IComponent {
         if (this._textarea) { return this.renderTextarea() }
@@ -104,9 +116,17 @@ public class Input <: Component {
         // bind **返回新的 VNode**（不可变），必须接住返回值。
         // 丢掉的话 textarea 既不带初值、也不带 data-bind-id——
         // 表现为"已有的提示词显示不出来，而且改了也存不进去"（两边都没有绑定）。
-        let innerEl = match (this._signal) {
+        var innerEl = match (this._signal) {
             case Some(s) => inner.bind(s)
             case None => inner
+        }
+        match (this._keydownH) {
+            case Some(h) => innerEl = innerEl.on("keydown", h)
+            case None => ()
+        }
+        match (this._keydownEnterH) {
+            case Some(h) => innerEl = innerEl.on("keydown_enter", h)
+            case None => ()
         }
         VNode("div", [innerEl], attrs: Some(HashMap<String, String>([("class", cls)])))
     }
@@ -124,6 +144,10 @@ public class Input <: Component {
         }
         match (this._keydownH) {
             case Some(h) => innerEl = innerEl.on("keydown", h)
+            case None => ()
+        }
+        match (this._keydownEnterH) {
+            case Some(h) => innerEl = innerEl.on("keydown_enter", h)
             case None => ()
         }
         innerEl
