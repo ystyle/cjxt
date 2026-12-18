@@ -1280,6 +1280,9 @@ class CangjieUI {
         this.scrollActiveAll();
         // Tabs 滑动 active-bar 定位
         this.tabsBarAll();
+        // 补丁可能原位改了 textarea 的 value/rows 但没有触发 input 事件；
+        // 重算一次自适应高度，避免服务端回写后多行输入框缩回一行。
+        if (typeof this.resizeAutosize === 'function') this.resizeAutosize();
     }
     autoScrollAll() {
         document.querySelectorAll('[data-auto-scroll]').forEach((el) => {
