@@ -2,7 +2,7 @@
 
 > 状态：v1 方向决策（2026-12-25）
 > 关联：[design.md](design.md)、[宿主桥与共享层设计](host-bridge-design.md)、[无虚拟 DOM 设计](plans/2026-06-18-no-virtual-dom.md)、[客户端组件设计](plans/2026-06-26-client-component-design.md)、[并发模型](concurrency-model.md)
-> 上游跟踪：cjcj [#956](https://github.com/cjcj-dev/cjcj/issues/956)、[#957](https://github.com/cjcj-dev/cjcj/issues/957)、[#958](https://github.com/cjcj-dev/cjcj/issues/958)
+> 上游跟踪：cjcj [#956](https://github.com/cjcj-dev/cjcj/issues/956)、[#957](https://github.com/cjcj-dev/cjcj/issues/957)、[#958](https://github.com/cjcj-dev/cjcj/issues/958)、[#959](https://github.com/cjcj-dev/cjcj/issues/959)
 
 ## 1. 结论
 
@@ -183,7 +183,7 @@ v1 的客户端组件全部是 JS：
 - [x] 产出宿主桥/共享层设计（[host-bridge-design.md](host-bridge-design.md)）。
 - [ ] 按设计抽 `cjxt-shared`：先落 `cjxt.host`（HostBridge/HostContext/HostSignal，见 [host-bridge-design.md](host-bridge-design.md)）；模型层（VNode/Component/Signal 等）拆分待定兼容方案。
 - [ ] 迁移 yggdrasil 的 `PluginContext`/`PluginSignal` 到 `HostContext`/`HostSignal`。
-- [ ] 在独立分支做 cjcj island spike（Counter/Select），记录体积/性能/DX 数据。
+- [x] 在独立分支做 cjcj island spike（Counter）：`spike/cjcj-island`（`f28574c`）——DOM 绑定 + JS 事件桥 + action；wasm gzip ~103KB；实测 1000 次同步 bump 5.5ms；新发现 cjcj #959（String 参数 + Option<foreign class> 返回 sema 错），并在 #956 补充「-O2 也丢 String 参数导出」。
 - [ ] 跟踪 cjcj #956 / #957 / #958；修复前不把 wasm 放入发布链。
 - [ ] 需要时在 `docs/design.md` 顶部补一条指向本文的链接。
 
