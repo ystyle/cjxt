@@ -181,7 +181,8 @@ v1 的客户端组件全部是 JS：
 - [x] 浮层 append-to-body：Dropdown / MessageBox / Cascader / DatePicker / TimePicker / ColorPicker（客户端 teleport：portal + 占位节点 + 锚点定位；用例 `src/components/teleport_test.cj`）。
 - [ ] 保持 WS 协议与客户端组件契约稳定，补回归用例。
 - [x] 产出宿主桥/共享层设计（[host-bridge-design.md](host-bridge-design.md)）。
-- [ ] 按设计抽 `cjxt-shared`（VNode/协议/序列化 + HostBridge/HostContext/HostSignal，无服务端依赖），先迁移 yggdrasil 的 `PluginContext`/`PluginSignal`。
+- [ ] 按设计抽 `cjxt-shared`：先落 `cjxt.host`（HostBridge/HostContext/HostSignal，见 [host-bridge-design.md](host-bridge-design.md)）；模型层（VNode/Component/Signal 等）拆分待定兼容方案。
+- [ ] 迁移 yggdrasil 的 `PluginContext`/`PluginSignal` 到 `HostContext`/`HostSignal`。
 - [ ] 在独立分支做 cjcj island spike（Counter/Select），记录体积/性能/DX 数据。
 - [ ] 跟踪 cjcj #956 / #957 / #958；修复前不把 wasm 放入发布链。
 - [ ] 需要时在 `docs/design.md` 顶部补一条指向本文的链接。

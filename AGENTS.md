@@ -191,6 +191,14 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 
 ## 代码总结
 
+### 2026-12-25 cjxt.host：HostBridge / HostContext / HostSignal 落地
+
+**产出**：`src/host/` 新子包 `cjxt.host`（依赖 cjxt 根包，尚未拆 VNode/Component/Signal 模型层）。`HostBridge` 契约（invoke / subscribe / unsubscribe / push，载荷 `stdx.encoding.json.JsonValue`）；`HostContext <: AppState`（per-session；invoke 转发、按订阅 id 精确退订、事件后 `App.pushUpdate`）；`HostSignal<T>`（事件 → Signal → 请求推送，**先更新 Signal 再推送**，未连接不丢状态）。
+
+**用例**：`src/host/host_test.cj` 4 例（invoke 转发 / 按 id 退订 / 无推送时 HostSignal 仍更新 / 同事件两 Signal 退一个保留另一个）。
+
+**未做**：yggdrasil 侧迁移（下一步）；VNode/Component/Signal 物理拆包（需要新包布局与兼容策略，待定）。
+
 ### 2026-12-25 浮层 append-to-body（服务端标记 + 客户端 portal）
 
 **契约**：服务端浮层根节点加 `data-cjxt-teleport="anchor|body"`；客户端 `CangjieUI.setupTeleport` 把真实节点挂到 body 下的 `[data-cjxt-portal]`，原树位置留**同标签隐藏占位节点**（`data-cjxt-placeholder`）。补丁路径因此仍按 children 索引对齐；`navigateTo`/`reconcileNode`/补丁 replace 都会穿过占位节点找到真实目标。

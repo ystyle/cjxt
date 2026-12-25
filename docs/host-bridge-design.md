@@ -105,6 +105,8 @@ ui.patch(componentId, patch) -> cjxt patch 或整棵子树
 
 ## 7. 迁移步骤（v1.x，低风险）
 
+> 进度：第 3 步的 `HostBridge` / `HostContext` / `HostSignal` 已落在 `cjxt.host`（`src/host/`）；yggdrasil 迁移与模型层物理拆包仍待做。
+
 1. **先落设计 + 用例**：本文件 + `HostBridge` / `HostSignal` 接口与内存实现测试。
 2. **抽 `cjxt-shared` 模型层**：`cjxt` 保留 re-export，下游无感；去共享路径上的 `std.reflect`。
 3. **泛化 HostContext / HostSignal**：把 yggdrasil 的 `PluginContext` / `PluginSignal` 迁过来，保持行为不变；补回归。
