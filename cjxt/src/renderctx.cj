@@ -168,37 +168,16 @@ public class RenderContext {
     //   · endCapture 取到对方的列表（或已被对方清空）→ 本会话捕获为空；
     //   · adopt 认为"本轮无组件"，把刚渲染的新组件当旧组件 dispose → 更新静默丢失。
     // 捕获是"本线程这一轮渲染产出了什么"，语义上就是线程局部的。
-    static let captureTL = ThreadLocal<ArrayList<Component>>()
-    static let captureSidTL = ThreadLocal<String>()
-
-    // 开始捕获本轮渲染出的组件（会话 id 用于给组件打归属标记）
     public static func beginCapture(sid: String): Unit {
-        captureTL.set(ArrayList<Component>())
-        captureSidTL.set(sid)
+        RenderBridge.beginCapture(sid)
     }
 
-    // 结束捕获并取走本轮渲染出的组件（异常路径也必须调用，否则捕获状态残留）
     public static func endCapture(): ArrayList<Component> {
-        let list = match (captureTL.get()) {
-            case Some(l) => l
-            case None => ArrayList<Component>()
-        }
-        captureTL.set(ArrayList<Component>())
-        captureSidTL.set("")
-        list
+        RenderBridge.endCapture()
     }
 
-    // 组件渲染时自报家门：打上归属会话 + 登记到本轮捕获
     static func registerRendered(c: Component): Unit {
-        let sid = match (captureSidTL.get()) {
-            case Some(v) => v
-            case None => ""
-        }
-        c.setOwnerSid(sid)
-        match (captureTL.get()) {
-            case Some(l) => l.add(c)
-            case None => ()
-        }
+        RenderBridge.registerRendered(c)
     }
 
     // 遍历并展开整棵组件树，为 IComponent 分配路径

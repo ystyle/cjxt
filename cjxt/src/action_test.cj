@@ -62,7 +62,7 @@ public class ActionTest {
     @TestCase
     public func testGetState(): Unit {
         let st = HashMap<String, AppState>()
-        let key = TypeInfo.of<CounterState>().qualifiedName
+        let key = CounterState.stateKey()
         st.add(key, CounterState())
         let router = Router("s1", { _ => () })
         let ctx = ActionContext("s1", HashMap<String, String>(), HashMap<String, String>(), router, sessionStates: st)
@@ -81,5 +81,6 @@ public class ActionTest {
 }
 
 class CounterState <: AppState {
+    public static func stateKey(): String { "cjxt.test.CounterState" }
     var counter = Signal<Int64>(0)
 }

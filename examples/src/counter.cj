@@ -7,6 +7,7 @@ import examples.showcase.*
 import std.collection.HashMap
 
 class CounterState <: AppState {
+    public static func stateKey(): String { "examples.CounterState" }
     var value = Signal<Int64>(0)
 }
 

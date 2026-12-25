@@ -13,6 +13,7 @@ import stdx.net.http.{Client, ClientBuilder, WebSocket, WebSocketFrameType}
 import stdx.net.http.WebSocketFrame
 
 class NavProbeState <: AppState {
+    public static func stateKey(): String { "cjxt.test.NavProbeState" }
     public var count = Signal<Int64>(0)
 }
 
@@ -62,7 +63,7 @@ public class NavStateE2ETest {
         // 写 AppState
         match (app.sessions.get(sid)) {
             case Some(sess) =>
-                match (sess.states.get(TypeInfo.of<NavProbeState>().qualifiedName)) {
+                match (sess.states.get(NavProbeState.stateKey())) {
                     case Some(st: NavProbeState) => st.count.set(77)
                     case _ => ()
                 }
@@ -77,7 +78,7 @@ public class NavStateE2ETest {
         // 导航后 AppState 还在吗？
         let afterNav = match (app.sessions.get(sid)) {
             case Some(sess) =>
-                match (sess.states.get(TypeInfo.of<NavProbeState>().qualifiedName)) {
+                match (sess.states.get(NavProbeState.stateKey())) {
                     case Some(st: NavProbeState) => st.count.get()
                     case _ => Int64(-1)
                 }

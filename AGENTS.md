@@ -53,7 +53,7 @@ cjxt/                        # 仓库根 = cjpm workspace
 │   ├── cjpm.toml
 │   └── src/                 # signal.cj + signal_test.cj（后续 VNode/Component/action）
 ├── cjxt/                    # 当前主包
-│   ├── cjpm.toml            # 依赖 cjxt_shared = "1.6.0"
+│   ├── cjpm.toml            # 依赖 cjxt_shared = "2.0.0"
 │   ├── src/
 │   │   ├── shared_reexport.cj  # cjxt.* 兼容别名（Signal/Computed/Effect/...）
 │   │   ├── main.cj         入口
@@ -201,6 +201,23 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 - **Props 类型支持**：`_props: HashMap<String, JsonSerializable>`，`@Prop` 字段可声明 `String` / `Int64` / `Bool` / `Float64` 等类型，宏生成带正确类型的构造器参数。`writeValue(this._props)` 输出正确 JSON 类型（数字、布尔值不会变字符串）。
 
 ## 代码总结
+
+### 2026-12-25 monorepo + cjxt_shared 模型层迁移（2.0.0）
+
+**布局**：仓库根是 cjpm workspace（根 cjpm.toml 只放 `[workspace]`）；当前包在 `cjxt/`，共享模型层在 `cjxt_shared/`；`workspace.toml` + cjpm-ws 管统一版本 2.0.0（拓扑序 `cjxt_shared → cjxt`）。examples/tests 用 path 依赖，并为本地构建加 `[replace] cjxt_shared`。
+
+**cjxt_shared**：迁入 `signal.cj` / `vnode.cj` / `component.cj` / `action.cj` / `session_context.cj` / `dom.cj`（协议+接口+DomSeq）与 `render_bridge.cj`。依赖仅 `std.collection` / `std.convert` / `std.io` / `std.sync` / `stdx.encoding.json.stream`，无 tang/reflect/fs/net。
+
+**关键改动**：
+- **兼容别名**：`cjxt/src/shared_reexport.cj` 用 `type` 别名重导出类/接口/结构/枚举（含泛型、静态方法、枚举变体均可用），函数用薄包装（div/text/domFocus/parseKeyEvent/...）。components/examples/tests 的 `import cjxt.*` 不用改。
+- **去 std.reflect**：`AppState` 接口新增 `static func stateKey(): String`；`App.state<T>` / `LifecycleContext.getState<T>` / `ActionContext.getState<T>` 改用 `T.stateKey()`。**破坏性**：所有 AppState 实现必须补静态 key（cjxt 内测试/examples、yggdrasil PluginContext）。
+- **解耦 Session**：`Component.beginRenderScope` 原先直接调 `RenderContext.registerRendered`；改为共享 `RenderBridge`（线程局部 capture，含 begin/endCapture/registerRendered），`RenderContext.begin/endCapture` 委托它。这样脱离 App 的组件测试也正确登记归属（否则只有构造 App 才装 hook，隔离跑 ownership 用例会全红）。
+- **DomApi**：接口 `DomApi` / `DomCommand` / `DomSeq` 在 shared；`DomApiImpl`（持有 App/Session/sink，含 timeout/cancel 调度）与 `domParseResult`/`collectRefsFromTree` 留 cjxt。RenderContext 因依赖 Session 留在 cjxt。
+- 字段可见性：VNode/Component/action 的 `_` 字段与 `setOwnerSid` 等改为 public（根包 RenderContext/组件/测试跨包访问）。
+
+**验证**：workspace 435/435（cjxt + cjxt_shared）、tests 361/361、examples build 通过；`cjpm ws check` 通过；隔离跑 `ComponentOwnershipTest` 4/4（验证 RenderBridge 不依赖 App 构造）。
+
+**下游**：yggdrasil 的 `PluginContext` 需补 `stateKey()`（本仓本地 replace 跟随 cjxt 2.0.0）。
 
 ### 2026-12-25 cjxt.host：HostBridge / HostContext / HostSignal 落地
 

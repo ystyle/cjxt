@@ -36,6 +36,7 @@ public struct TableRow {
 }
 
 public class ShowcaseState <: AppState {
+    public static func stateKey(): String { "examples.ShowcaseState" }
     public var selected = Signal<String>("Button")
     var radioValue = Signal<String>("a")
     var checkboxValue = Signal<ArrayList<String>>(ArrayList<String>(["a"]))

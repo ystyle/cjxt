@@ -6,6 +6,7 @@ import examples.showcase.*
 import std.collection.{ArrayList, HashMap}
 
 class TodoState <: AppState {
+    public static func stateKey(): String { "examples.TodoState" }
     var todoInput = Signal<String>("")
     var todoItems = Signal<ArrayList<String>>(ArrayList<String>())
 }

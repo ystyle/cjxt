@@ -22,7 +22,7 @@
 //   render:  this.sctx.getOrThrow().isAdmin        // 属性读（无括号）
 // 注意必须在 render() 里读，不要只在 onMount 里缓存成普通字段——令牌恢复后的
 // 就地重渲（App.rerenderInPlace）不会重跑 onMount。
-package cjxt
+package cjxt_shared
 
 import std.collection.HashMap
 import std.convert.*
@@ -98,7 +98,7 @@ public interface SessionContext {
     /// 当前会话令牌（未登录返回空串）
     prop token: String {
         get() {
-            match (this.get(TOKEN_KEY)) {
+            match (this.get("token")) {
                 case Some(v) => v
                 case None => ""
             }
@@ -143,13 +143,13 @@ public class SessionContextState <: SessionContext {
     // ---- 框架内部写入（应用请走 ActionContext.setContext / 令牌恢复钩子）----
 
     /// 单键写入 + 通知订阅者
-    func write(key: String, value: String): Unit {
+    public func write(key: String, value: String): Unit {
         this.data[key] = value
         this.onContextChanged()
     }
 
     /// 批量写入 + 通知订阅者（只通知一次，避免多次重渲）
-    func writeAll(m: HashMap<String, String>): Unit {
+    public func writeAll(m: HashMap<String, String>): Unit {
         for ((k, v) in m) {
             this.data[k] = v
         }
@@ -159,7 +159,7 @@ public class SessionContextState <: SessionContext {
 
 /// 通知会话上下文变化（框架写入路径调用）；未注入时 no-op。
 /// `ActionContext.setContext` 与 App 的令牌恢复共用这一处，避免两边语义漂移。
-func notifySessionContext(sc: Option<SessionContext>): Unit {
+public func notifySessionContext(sc: Option<SessionContext>): Unit {
     match (sc) {
         case Some(c) => c.onContextChanged()
         case None => ()

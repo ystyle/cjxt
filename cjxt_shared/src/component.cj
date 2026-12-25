@@ -1,7 +1,6 @@
-package cjxt
+package cjxt_shared
 
 import std.collection.{HashMap, ArrayList}
-import std.reflect.*
 import std.sync.AtomicInt64
 import stdx.encoding.json.stream.{JsonWriter, JsonSerializable, JsonDeserializable}
 
@@ -82,14 +81,14 @@ private let componentUidSeq = AtomicInt64(1)
 
 // 自定义组件的唯一基类。继承此类即可获得脏追踪、路径、事件注册等能力
 public abstract class Component <: IComponent & DirtyNode {
-    var _dirty: Bool = false
-    var _path: String = ""
-    var _events = HashMap<String, ActionHandler>()
-    let _uid: Int64 = componentUidSeq.fetchAdd(1)
+    public var _dirty: Bool = false
+    public var _path: String = ""
+    public var _events = HashMap<String, ActionHandler>()
+    public let _uid: Int64 = componentUidSeq.fetchAdd(1)
     // 本轮渲染建立在本组件上的信号订阅：重渲前退订重收，离树时一并解除
-    var _deps = ArrayList<DepEntry>()
+    public var _deps = ArrayList<DepEntry>()
     // 最后一次渲染归属的会话 id（空 = 不在任何会话页面上）
-    var _ownerSid: String = ""
+    public var _ownerSid: String = ""
 
     public init() {}
 
@@ -106,12 +105,12 @@ public abstract class Component <: IComponent & DirtyNode {
     public func setPath(p: String): Unit { this._path = p }
     public func uid(): Int64 { this._uid }
     public func ownerSid(): String { this._ownerSid }
-    func setOwnerSid(sid: String): Unit { this._ownerSid = sid }
+    public func setOwnerSid(sid: String): Unit { this._ownerSid = sid }
 
     // 渲染前：退订上一次渲染的依赖（订阅不随重渲累积），并登记本轮归属
     public func beginRenderScope(): Unit {
         this.unbindDeps()
-        RenderContext.registerRendered(this)
+        RenderBridge.registerRendered(this)
         SignalTracker.pushCollector({ src, id => this._deps.add(DepEntry(src, id)) })
     }
 
@@ -144,7 +143,7 @@ public abstract class Component <: IComponent & DirtyNode {
 
 public struct RouteContext {
     public let params: HashMap<String, String>
-    let pushFn: Option<(String) -> Unit>
+    public let pushFn: Option<(String) -> Unit>
 
     public init(params!: HashMap<String, String>, pushFn!: Option<(String) -> Unit> = None) {
         this.params = params
@@ -160,14 +159,14 @@ public struct RouteContext {
 }
 
 public struct LifecycleContext {
-    let sessionId: String
+    public let sessionId: String
     public let route: RouteContext
-    let componentKey: Option<String>
-    let triggerAction: Option<String>
-    let states: HashMap<String, AppState>
+    public let componentKey: Option<String>
+    public let triggerAction: Option<String>
+    public let states: HashMap<String, AppState>
     // 会话上下文视图（uid/isAdmin/… 或应用自定义实现）。渲染期读登录态用它，
     // 且必须在 render() 里读（令牌恢复后的就地重渲不重跑 onMount）
-    let sessionContext: Option<SessionContext>
+    public let sessionContext: Option<SessionContext>
 
     public init(sessionId: String, routeParams: HashMap<String, String>, componentKey: Option<String>, triggerAction: Option<String>, states!: HashMap<String, AppState> = HashMap<String, AppState>(), sessionContext!: Option<SessionContext> = None) {
         this.sessionId = sessionId
@@ -179,7 +178,7 @@ public struct LifecycleContext {
     }
 
     public func getState<T>(): T where T <: AppState {
-        let key = TypeInfo.of<T>().qualifiedName
+        let key = T.stateKey()
         match (this.states.get(key)) {
             case Some(s) => doGetState<T>(s)
             case None => throw Exception("AppState not registered: ${key}")

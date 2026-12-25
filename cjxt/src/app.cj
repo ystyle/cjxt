@@ -94,7 +94,7 @@ public class App {
     }
 
     public func state<T>(factory: () -> T): App where T <: AppState {
-        let name = TypeInfo.of<T>().qualifiedName
+        let name = T.stateKey()
         this.stateRegs.add(StateReg(factory, name))
         this
     }
@@ -1309,7 +1309,7 @@ public class App {
         let keyEvent = parseKeyEvent(params)
         let ctx = ActionContext(session.id, session.context, params, router, pushFn: { patches =>
             sinkSendJson(sink, PushMsg(patches))
-        }, sessionStates: session.states, keyEvent: keyEvent, dom: Some(DomApi(this, sink, session)), sessionContext: session.sessionContext)
+        }, sessionStates: session.states, keyEvent: keyEvent, dom: Some(DomApiImpl(this, sink, session)), sessionContext: session.sessionContext)
         try {
             let t0 = DateTime.now().toUnixTimeStamp().toMilliseconds()
             match (fn(ctx)) {
@@ -1420,7 +1420,7 @@ public class App {
         let router = Router("", { path => this.execNavAction(sink, state, session, flag, path) })
         let ctx = ActionContext(sid, session.context, HashMap<String, String>(), router, pushFn: { patches =>
             sinkSendJson(sink, PushMsg(patches))
-        }, sessionStates: session.states, dom: Some(DomApi(this, sink, session)), sessionContext: session.sessionContext)
+        }, sessionStates: session.states, dom: Some(DomApiImpl(this, sink, session)), sessionContext: session.sessionContext)
         try {
             match (update(ctx)) {
                 case PatchResult.ReRender =>
@@ -1561,7 +1561,7 @@ public class App {
                     let router = Router("", { path => this.execNavAction(sink, state, session, flag, path) })
                     let ctx = ActionContext(session.id, session.context, HashMap<String, String>(), router, pushFn: { patches =>
                         sinkSendJson(sink, PushMsg(patches))
-                    }, sessionStates: session.states, dom: Some(DomApi(this, sink, session)), sessionContext: session.sessionContext)
+                    }, sessionStates: session.states, dom: Some(DomApiImpl(this, sink, session)), sessionContext: session.sessionContext)
                     match (k(results)) {
                         case PatchResult.ReRender => if (!flag.done) { this.sendPatch(sink, state, session) }
                         case _ => ()
@@ -1595,7 +1595,7 @@ public class App {
         let router = Router("", { path => this.execNavAction(sink, state, session, flag, path) })
         let ctx = ActionContext(session.id, session.context, params, router, pushFn: { patches =>
             sinkSendJson(sink, PushMsg(patches))
-        }, sessionStates: session.states, dom: Some(DomApi(this, sink, session)), sessionContext: session.sessionContext)
+        }, sessionStates: session.states, dom: Some(DomApiImpl(this, sink, session)), sessionContext: session.sessionContext)
         try {
             match (fn(ctx)) {
                 case PatchResult.ReRender =>

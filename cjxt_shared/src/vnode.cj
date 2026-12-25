@@ -1,4 +1,4 @@
-package cjxt
+package cjxt_shared
 
 import std.collection.HashMap
 import std.io.{ByteBuffer, SeekPosition}
@@ -10,12 +10,12 @@ public type ActionMap = HashMap<String, String>
 let _hid = [0]
 let _bid = [0]
 
-func nextHid(): String {
+public func nextHid(): String {
     _hid[0] = _hid[0] + 1
     "_h${_hid[0]}"
 }
 
-func nextBid(): String {
+public func nextBid(): String {
     _bid[0] = _bid[0] + 1
     "_b${_bid[0]}"
 }
@@ -23,12 +23,12 @@ func nextBid(): String {
 // ============ VNode — HTML 元素 ============
 
 public struct VNode <: IComponent {
-    let _tag: String
-    let _attrs: Option<Attributes>
-    let _children: Array<IComponent>
-    let _key: Option<String>
-    let _actions: Option<ActionMap>
-    let _handlers: Option<HashMap<String, ActionHandler>>
+    public let _tag: String
+    public let _attrs: Option<Attributes>
+    public let _children: Array<IComponent>
+    public let _key: Option<String>
+    public let _actions: Option<ActionMap>
+    public let _handlers: Option<HashMap<String, ActionHandler>>
 
     public init(tag: String, children: Array<IComponent>, attrs!: Option<Attributes> = None, key!: Option<String> = None, actions!: Option<ActionMap> = None, handlers!: Option<HashMap<String, ActionHandler>> = None) {
         this._tag = tag
@@ -174,7 +174,7 @@ public struct VNode <: IComponent {
 // ============ TextNode ============
 
 public struct TextNode <: IComponent {
-    let _text: String
+    public let _text: String
 
     public init(text: String) {
         this._text = text
@@ -196,7 +196,7 @@ public struct TextNode <: IComponent {
 // ============ FragmentNode ============
 
 public struct FragmentNode <: IComponent {
-    let _children: Array<IComponent>
+    public let _children: Array<IComponent>
 
     public init(children: Array<IComponent>) {
         this._children = children
@@ -316,10 +316,10 @@ public func cssStyle(content: String): VNode {
 // ============ ClientComponentNode — 客户端组件节点 ============
 
 public class ClientComponentNode <: IComponent {
-    let _componentName: String
-    var _props: HashMap<String, JsonSerializable>
-    var _actions: HashMap<String, String>
-    var _handlers: HashMap<String, ActionHandler>
+    public let _componentName: String
+    public var _props: HashMap<String, JsonSerializable>
+    public var _actions: HashMap<String, String>
+    public var _handlers: HashMap<String, ActionHandler>
 
     public init(componentName: String, props: HashMap<String, JsonSerializable>) {
         this._componentName = componentName

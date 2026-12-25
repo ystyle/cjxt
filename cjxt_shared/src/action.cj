@@ -1,11 +1,12 @@
-package cjxt
+package cjxt_shared
 
 import std.collection.{HashMap, ArrayList}
 import std.convert.*
-import std.reflect.*
 import stdx.encoding.json.stream.{JsonWriter, JsonSerializable}
 
-public interface AppState {}
+public interface AppState {
+    static func stateKey(): String
+}
 
 // 按键事件信息：由前端 keydown/keyup 委托捕获，随 action 消息回传服务端
 public struct KeyEvent {
@@ -52,7 +53,7 @@ public func parseKeyEvent(params: HashMap<String, String>): Option<KeyEvent> {
     }
 }
 
-func doGetState<T>(s: AppState): T where T <: AppState {
+public func doGetState<T>(s: AppState): T where T <: AppState {
     match (s) {
         case t: T => t
         case _ => throw Exception("type mismatch for AppState")
@@ -65,10 +66,10 @@ public enum PatchResult {
 }
 
 public struct PatchEntry {
-    let op: String
-    let path: String
-    let value: Option<String>
-    let from: Option<String>
+    public let op: String
+    public let path: String
+    public let value: Option<String>
+    public let from: Option<String>
 
     public init(op: String, path: String, value: Option<String>, from: Option<String>) {
         this.op = op
@@ -81,9 +82,9 @@ public struct PatchEntry {
 // 颗粒 patch
 
 public struct TreePatchEntry <: JsonSerializable {
-    let op: String
-    let path: String
-    let tree: Option<IComponent>
+    public let op: String
+    public let path: String
+    public let tree: Option<IComponent>
 
     public init(op: String, path: String, tree: Option<IComponent>) {
         this.op = op
@@ -109,8 +110,8 @@ public struct DummyPatchEntry <: JsonSerializable {
 }
 
 public struct CombinedPatchMsg <: JsonSerializable {
-    let attrs: Array<DummyPatchEntry>
-    let trees: Array<TreePatchEntry>
+    public let attrs: Array<DummyPatchEntry>
+    public let trees: Array<TreePatchEntry>
 
     public init(attrs: Array<DummyPatchEntry>, trees: Array<TreePatchEntry>) {
         this.attrs = attrs
@@ -158,7 +159,7 @@ public struct ActionContext {
     }
 
     public func getState<T>(): T where T <: AppState {
-        let key = TypeInfo.of<T>().qualifiedName
+        let key = T.stateKey()
         let raw = this.sessionStates.get(key)
         match (raw) {
             case Some(s) => doGetState<T>(s)
@@ -191,8 +192,8 @@ public struct ActionContext {
 }
 
 public struct Router {
-    let sessionId: String
-    let navigateFn: (String) -> Unit
+    public let sessionId: String
+    public let navigateFn: (String) -> Unit
 
     public init(sessionId: String, navigateFn: (String) -> Unit) {
         this.sessionId = sessionId
@@ -209,7 +210,7 @@ public struct Router {
 public struct ConnectedMsg <: JsonSerializable {
     // 服务端分配的会话 id。客户端带了一个服务端不认识的 sid（会话已过期/被回收）时，
     // 服务端不再沿用客户端的值，而是新建并把新 id 回给前端 —— 客户端据此更新本地状态。
-    let sessionId: String
+    public let sessionId: String
 
     public init(sessionId!: String = "") {
         this.sessionId = sessionId
@@ -228,8 +229,8 @@ public struct ConnectedMsg <: JsonSerializable {
 /// 协议层错误帧：客户端发来的消息解析不了/类型不认识/必填字段缺失时回一条，
 /// 而不是静默丢弃（静默会让下游误判"消息丢了"，也无法区分"不支持"与"网络问题"）。
 public struct ErrorMsg <: JsonSerializable {
-    let code: String
-    let message: String
+    public let code: String
+    public let message: String
 
     public init(code: String, message: String) {
         this.code = code
@@ -246,9 +247,9 @@ public struct ErrorMsg <: JsonSerializable {
 }
 
 public struct PatchEntryMsg <: JsonSerializable {
-    let op: String
-    let path: String
-    let value: IComponent
+    public let op: String
+    public let path: String
+    public let value: IComponent
 
     public init(op: String, path: String, value: IComponent) {
         this.op = op
@@ -266,7 +267,7 @@ public struct PatchEntryMsg <: JsonSerializable {
 }
 
 public struct PatchMsg <: JsonSerializable {
-    let patches: Array<PatchEntryMsg>
+    public let patches: Array<PatchEntryMsg>
 
     public init(patches: Array<PatchEntryMsg>) {
         this.patches = patches
@@ -281,8 +282,8 @@ public struct PatchMsg <: JsonSerializable {
 }
 
 public struct FullTreeMsg <: JsonSerializable {
-    let tree: IComponent
-    let path: String
+    public let tree: IComponent
+    public let path: String
 
     public init(tree: IComponent, path!: String = "") {
         this.tree = tree
@@ -302,7 +303,7 @@ public struct FullTreeMsg <: JsonSerializable {
 }
 
 public struct PushMsg <: JsonSerializable {
-    let patches: Array<PatchEntryMsg>
+    public let patches: Array<PatchEntryMsg>
 
     public init(patches: Array<PatchEntryMsg>) {
         this.patches = patches
@@ -317,7 +318,7 @@ public struct PushMsg <: JsonSerializable {
 }
 
 public struct TitleMsg <: JsonSerializable {
-    let title: String
+    public let title: String
 
     public init(title: String) {
         this.title = title
@@ -332,8 +333,8 @@ public struct TitleMsg <: JsonSerializable {
 }
 
 public struct DenyMsg <: JsonSerializable {
-    let reason: String
-    let path: String
+    public let reason: String
+    public let path: String
 
     public init(reason: String, path!: String = "") {
         this.reason = reason
@@ -353,7 +354,7 @@ public struct DenyMsg <: JsonSerializable {
 
 /// 令牌同步消息：会话上下文 token 变化时发给前端（前端存 localStorage）
 public struct AuthMsg <: JsonSerializable {
-    let token: String
+    public let token: String
 
     public init(token: String) {
         this.token = token
