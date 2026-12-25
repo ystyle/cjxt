@@ -197,7 +197,9 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 
 **用例**：`src/host/host_test.cj` 4 例（invoke 转发 / 按 id 退订 / 无推送时 HostSignal 仍更新 / 同事件两 Signal 退一个保留另一个）。
 
-**未做**：yggdrasil 侧迁移（下一步）；VNode/Component/Signal 物理拆包（需要新包布局与兼容策略，待定）。
+**已迁移**：atelier-yggdrasil `f7fa922`（`YggdrasilHostBridge` 经 cordis `subscribeLocal` 扇出；`PluginContext`/`PluginSignal` 变薄门面；修按身份退订、事件先更新 Signal 再推送）。
+
+**未做**：VNode/Component/Signal 物理拆包（v1 不阻塞，需要新包布局与兼容策略，待定）。
 
 ### 2026-12-25 浮层 append-to-body（服务端标记 + 客户端 portal）
 

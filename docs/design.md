@@ -1,5 +1,7 @@
 # 仓颉全栈框架设计文档 —— 企业级服务端驱动 UI 系统
 
+> v1 方向与范围见 [v1-design.md](v1-design.md)；宿主桥与共享层见 [host-bridge-design.md](host-bridge-design.md)。
+
 ## 1. 背景与目标
 
 ### 1.1 背景

@@ -181,7 +181,8 @@ v1 的客户端组件全部是 JS：
 - [x] 浮层 append-to-body：Dropdown / MessageBox / Cascader / DatePicker / TimePicker / ColorPicker（客户端 teleport：portal + 占位节点 + 锚点定位；用例 `src/components/teleport_test.cj`）。
 - [ ] 保持 WS 协议与客户端组件契约稳定，补回归用例。
 - [x] 产出宿主桥/共享层设计（[host-bridge-design.md](host-bridge-design.md)）。
-- [ ] 按设计抽 `cjxt-shared`：先落 `cjxt.host`（HostBridge/HostContext/HostSignal，见 [host-bridge-design.md](host-bridge-design.md)）；模型层（VNode/Component/Signal 等）拆分待定兼容方案。
+- [x] 按设计先落 `cjxt.host`（HostBridge/HostContext/HostSignal，见 [host-bridge-design.md](host-bridge-design.md)）。
+- [ ] 模型层（VNode/Component/Signal 等）拆成无服务端依赖的 `cjxt-shared`（待定兼容方案；v1 明确不阻塞）。
 - [x] 迁移 yggdrasil 的 `PluginContext`/`PluginSignal` 到 `HostContext`/`HostSignal`（atelier-yggdrasil `f7fa922`）：二者变薄门面，`YggdrasilHostBridge` 经 cordis `subscribeLocal` 扇出并按订阅 id 退订；修「同 session 同事件退订误删兄弟」「事件在 pushUpdate 闭包内更新」两个问题。
 - [x] 在独立分支做 cjcj island spike（Counter）：`spike/cjcj-island`（`f28574c`）——DOM 绑定 + JS 事件桥 + action；wasm gzip ~103KB；实测 1000 次同步 bump 5.5ms；新发现 cjcj #959（String 参数 + Option<foreign class> 返回 sema 错），并在 #956 补充「-O2 也丢 String 参数导出」。
 - [ ] 跟踪 cjcj #956 / #957 / #958；修复前不把 wasm 放入发布链。
