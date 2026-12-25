@@ -1,7 +1,7 @@
 # cjxt v1 设计：WS 服务端驱动为主，wasm 客户端组件实验
 
 > 状态：v1 方向决策（2026-12-25）
-> 关联：[design.md](design.md)、[无虚拟 DOM 设计](plans/2026-06-18-no-virtual-dom.md)、[客户端组件设计](plans/2026-06-26-client-component-design.md)、[并发模型](concurrency-model.md)
+> 关联：[design.md](design.md)、[宿主桥与共享层设计](host-bridge-design.md)、[无虚拟 DOM 设计](plans/2026-06-18-no-virtual-dom.md)、[客户端组件设计](plans/2026-06-26-client-component-design.md)、[并发模型](concurrency-model.md)
 > 上游跟踪：cjcj [#956](https://github.com/cjcj-dev/cjcj/issues/956)、[#957](https://github.com/cjcj-dev/cjcj/issues/957)、[#958](https://github.com/cjcj-dev/cjcj/issues/958)
 
 ## 1. 结论
@@ -173,11 +173,14 @@ v1 的客户端组件全部是 JS：
 
 共享层（VNode/协议/序列化/diff 数据）可以先抽，但**不在 v1 阻塞项**；它同时服务服务端与未来客户端。注意 `src/component.cj` 依赖 `std.reflect`，共享层需要去掉反射。
 
+宿主桥（ClientTransport / HostBridge / HostContext / HostSignal）的边界、cj-tauri 与 cordis 两个适配方向、以及 cjui 的 legacy 定位见 [host-bridge-design.md](host-bridge-design.md)。
+
 ## 8. v1 工作项
 
 - [ ] 完成当前稳定性/组件问题（如 Dialog/Drawer 叠加 z-index、浮层 append-to-body）。
 - [ ] 保持 WS 协议与客户端组件契约稳定，补回归用例。
-- [ ] 评估抽取 `cjxt-shared`（VNode/协议/序列化，无服务端依赖）的边界，先出设计再动手。
+- [x] 产出宿主桥/共享层设计（[host-bridge-design.md](host-bridge-design.md)）。
+- [ ] 按设计抽 `cjxt-shared`（VNode/协议/序列化 + HostBridge/HostContext/HostSignal，无服务端依赖），先迁移 yggdrasil 的 `PluginContext`/`PluginSignal`。
 - [ ] 在独立分支做 cjcj island spike（Counter/Select），记录体积/性能/DX 数据。
 - [ ] 跟踪 cjcj #956 / #957 / #958；修复前不把 wasm 放入发布链。
 - [ ] 需要时在 `docs/design.md` 顶部补一条指向本文的链接。
@@ -200,3 +203,4 @@ v1 的客户端组件全部是 JS：
 - 共享层是否在 v1.x 立即抽取，还是等 island spike 结论。
 - wasm 实验包的目录与 CI：独立 cjpm 包，还是 cjxt 内子包。
 - cjcj 许可证与发布合规的最终确认。
+- cjui 适配器的长期去留与停止维护时间（当前标 legacy，不影响共享层）。

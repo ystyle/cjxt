@@ -191,6 +191,14 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 
 ## 代码总结
 
+### 2026-12-25 宿主桥与共享层设计（cjui 标 legacy）
+
+**产出**：`docs/host-bridge-design.md`，并链入 `docs/v1-design.md`。
+
+**结论**：共享层两条 seam——ClientTransport（浏览器↔宿主）与 HostBridge（宿主能力/插件）。主目标宿主为 cj-tauri 2.4.11 + atelier-yggdrasil（cordis JSON-RPC），两者都能双向推送，所以 `HostBridge` 把 push 当必需能力。cjui 上游 issue #2 无进展，`cjxt_cjui` 降为 legacy（保留已发布包兼容，不承接新能力、不约束契约）。
+
+**迁移要点**：抽 cjxt-shared（VNode/协议 + HostBridge/HostContext/HostSignal，去 std.reflect）；迁移 yggdrasil 的 PluginContext/PluginSignal，并修两个已知问题（detach 按身份移除；Signal 更新不放进 pushUpdate 闭包）。Remote UI（插件提供页面/子组件）作为后续里程碑，复用 VNode JSON + action + patch。
+
 ### 2026-12-25 v1 方向：WS 服务端驱动为主，cjcj 仅作 island 实验编译器
 
 **结论**（详见 `docs/v1-design.md`）：v1 继续 WS 服务端驱动 + JS 客户端；cjcj 只作为实验性的客户端组件（island）编译器，不进 cjxt 主包构建链，也不做双全量分支/全量转 wasm。Next.js 类 DX（路由、SSR、Server Actions）已有，Leptos 的客户端响应式/hydration 留到 v2 或独立模式。
