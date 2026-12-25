@@ -218,7 +218,7 @@ public class MessageBox <: Component {
         box = box.on("click", noop)
 
         // overlay（is-message-box 触发 .el-overlay-message-box 居中布局）；点击遮罩空白关闭
-        let overlayAttrs = HashMap<String, String>([("class", "el-overlay is-message-box")])
+        let overlayAttrs = HashMap<String, String>([("class", "el-overlay is-message-box"), ("data-cjxt-teleport", "body")])
         var overlay = VNode("div", [
             VNode("div", [box], attrs: Some(HashMap<String, String>([("class", "el-overlay-message-box")]))),
         ], attrs: Some(overlayAttrs))

@@ -191,6 +191,20 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 
 ## 代码总结
 
+### 2026-12-25 浮层 append-to-body（服务端标记 + 客户端 portal）
+
+**契约**：服务端浮层根节点加 `data-cjxt-teleport="anchor|body"`；客户端 `CangjieUI.setupTeleport` 把真实节点挂到 body 下的 `[data-cjxt-portal]`，原树位置留**同标签隐藏占位节点**（`data-cjxt-placeholder`）。补丁路径因此仍按 children 索引对齐；`navigateTo`/`reconcileNode`/补丁 replace 都会穿过占位节点找到真实目标。
+
+**覆盖**：Dropdown（anchor）、Cascader、DatePicker / DateRangePicker、TimePicker、ColorPicker（anchor）、MessageBox overlay（body）。Tooltip/Popover/Popconfirm 本来就是客户端 JS 直接挂 body，无需改动。
+
+**关键点**：
+- 点击/键盘委托必须同时挂到 portal（`attachClickDelegate(portal)` / `attachKeyDelegate(portal)`），否则 teleport 后菜单/按钮点不动。
+- anchor 模式由 JS 按锚点（组件根元素）的 rect 设 fixed 定位；服务端补丁每次会把 style 写回 absolute，故 `applyTreePatches` 末尾重新定位（scroll/resize 也重算）。
+- 清理：替换/删除带占位的子树时 `disposeTeleports` 要把 portal 里的真实节点一并移除；`loadNewPage` 清空容器前先清 portal，否则换页泄漏浮层。
+- 坑：`repositionTeleports` 要查 `document`（占位在 container、目标在 portal），不能只查 portal。
+
+**验证**：`src/components/teleport_test.cj` 7 例（各组件标记）；主包 431/431、tests 包 MessageBox 6/6。agent-browser 实测 Dropdown 菜单点击/关闭、TimePicker / DatePicker / Cascader / ColorPicker 面板定位、MessageBox 确认与 Prompt 回车（`已输入：torch`）、切换 demo 后 portal 清空（0 残留）。
+
 ### 2026-12-25 宿主桥与共享层设计（cjui 标 legacy）
 
 **产出**：`docs/host-bridge-design.md`，并链入 `docs/v1-design.md`。

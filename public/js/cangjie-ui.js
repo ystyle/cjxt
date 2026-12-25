@@ -116,12 +116,94 @@ class CangjieUI {
         (window.__CJXT_PENDING__ || []).forEach((fn) => { try { fn(); } catch (e) { console.error('cjxt register:', e); } });
     }
     init() {
+        this.initPortal();
         if (this.tree) this.renderTree(this.tree, this.container);
         this.attachClickDelegate();
         this.attachKeyDelegate();
         this.attachAutosize();
         this.attachHistoryHandler();
+        this.installTeleportViewportListeners();
         this.transport.connect();
+        this.repositionTeleports();
+    }
+    // 浮层 teleport：服务端在节点上标 data-cjxt-teleport="anchor|body"。
+    // 真实节点挂到 body 下的 portal，原树位置留一个同标签的隐藏占位节点，
+    // 这样服务端按 children 索引下发的补丁仍能定位（navigateTo/reconcile 会穿过占位）。
+    initPortal() {
+        if (this.portal || typeof document === 'undefined' || !document.body) return;
+        this.portal = document.createElement('div');
+        this.portal.setAttribute('data-cjxt-portal', '1');
+        document.body.appendChild(this.portal);
+        this.attachClickDelegate(this.portal);
+        this.attachKeyDelegate(this.portal);
+    }
+    installTeleportViewportListeners() {
+        if (this._teleportViewportListeners) return;
+        this._teleportViewportListeners = true;
+        const schedule = () => this.repositionTeleports();
+        window.addEventListener('scroll', schedule, true);
+        window.addEventListener('resize', schedule);
+    }
+    setupTeleport(el, parentEl) {
+        const mode = el.getAttribute('data-cjxt-teleport') || 'body';
+        const placeholder = document.createElement(el.tagName);
+        placeholder.style.display = 'none';
+        placeholder.setAttribute('data-cjxt-placeholder', '1');
+        placeholder.__cjxtTeleportTarget = el;
+        el.__cjxtTeleportPlaceholder = placeholder;
+        if (mode === 'anchor' && parentEl && parentEl.nodeType === 1) {
+            el.__cjxtAnchor = parentEl;
+            placeholder.__cjxtAnchor = parentEl;
+        }
+        this.initPortal();
+        (this.portal || document.body).appendChild(el);
+        return placeholder;
+    }
+    removeTeleportTarget(placeholder) {
+        const target = placeholder && placeholder.__cjxtTeleportTarget;
+        if (!target) return;
+        delete placeholder.__cjxtTeleportTarget;
+        delete target.__cjxtTeleportPlaceholder;
+        if (target.querySelectorAll) {
+            target.querySelectorAll('[data-cjxt-placeholder]').forEach((p) => this.removeTeleportTarget(p));
+        }
+        if (target.parentNode) target.parentNode.removeChild(target);
+    }
+    disposeTeleports(root) {
+        if (!root) return;
+        if (root.__cjxtTeleportTarget) this.removeTeleportTarget(root);
+        if (root.querySelectorAll) {
+            root.querySelectorAll('[data-cjxt-placeholder]').forEach((p) => this.removeTeleportTarget(p));
+        }
+    }
+    repositionTeleports() {
+        if (!this.portal) return;
+        if (this._repositionRaf) return;
+        const raf = window.requestAnimationFrame || ((fn) => setTimeout(fn, 16));
+        this._repositionRaf = raf(() => {
+            this._repositionRaf = 0;
+            if (!this.portal) return;
+            document.querySelectorAll('[data-cjxt-placeholder]').forEach((placeholder) => {
+                const target = placeholder.__cjxtTeleportTarget;
+                if (!target || !target.isConnected) return;
+                if (target.getAttribute('data-cjxt-teleport') !== 'anchor') return;
+                const anchor = placeholder.__cjxtAnchor;
+                if (!anchor || !anchor.isConnected) return;
+                const r = anchor.getBoundingClientRect();
+                target.style.position = 'fixed';
+                target.style.left = r.left + 'px';
+                target.style.top = r.bottom + 'px';
+                target.style.right = 'auto';
+                target.style.bottom = 'auto';
+                // 下方放不下、上方更宽裕时翻到上方（与 Select 的弹层定位同思路）
+                if (getComputedStyle(target).display !== 'none') {
+                    const h = target.offsetHeight || 0;
+                    if (h > 0 && r.bottom + h > window.innerHeight && r.top - h > 0) {
+                        target.style.top = (r.top - h) + 'px';
+                    }
+                }
+            });
+        });
     }
     /** 宿主把一条页面入站消息交给前端（HostTransport 场景） */
     receive(text) {
@@ -189,12 +271,12 @@ class CangjieUI {
         this.container.addEventListener('paste', () => setTimeout(() => resizeAll(this.container), 0), true);
         this.resizeAutosize = resizeAll;
     }
-    attachKeyDelegate() {
-        this.attachKeyEvent('keydown');
-        this.attachKeyEvent('keyup');
+    attachKeyDelegate(root) {
+        this.attachKeyEvent('keydown', root);
+        this.attachKeyEvent('keyup', root);
     }
-    attachKeyEvent(type) {
-        this.container.addEventListener(type, (e) => {
+    attachKeyEvent(type, root) {
+        (root || this.container).addEventListener(type, (e) => {
             const el = e.target.closest('[data-action-keydown],[data-action-keyup],[data-action-keydown_enter]');
             if (!el) return;
             let name = null;
@@ -258,8 +340,8 @@ class CangjieUI {
             this.send({ type: 'navigate', path, sessionId: this.sessionId });
         });
     }
-    attachClickDelegate() {
-        this.container.addEventListener('click', (e) => {
+    attachClickDelegate(root) {
+        (root || this.container).addEventListener('click', (e) => {
             // label 内隐藏 input（checkbox/radio）的点击是 label 点击的“合成回放”：
             // 浏览器默认行为会让 label 关联的 input 再派发一次 click，冒泡后会被本委托
             // 再次分发（closest 找到同一 label）→ 同一动作执行两次（如 Table 选择被 toggle 两次）。
@@ -356,8 +438,10 @@ class CangjieUI {
     }
     loadNewPage(msg) {
         this.tree = msg.tree;
+        this.disposeTeleports(this.container);
         this.container.innerHTML = '';
         this.renderTree(this.tree, this.container);
+        this.repositionTeleports();
         this.tabsBarAll();
         if (msg.path) {
             this.pushHistory(msg.path);
@@ -425,7 +509,11 @@ class CangjieUI {
             }
         }
         for (const child of node.children || []) this.renderTree(child, el);
-        parentEl.appendChild(el);
+        if (el.hasAttribute('data-cjxt-teleport')) {
+            parentEl.appendChild(this.setupTeleport(el, parentEl));
+        } else {
+            parentEl.appendChild(el);
+        }
         // 绑定 input 事件
         if (el.hasAttribute('data-bind-id')) this.attachBind(el);
         if (el.hasAttribute('data-vscroll')) this.attachVScroll(el);
@@ -444,11 +532,11 @@ class CangjieUI {
     // ============ keyed reconciliation：原位更新 DOM，只改变化部分，避免全量重建（补丁粒度细化 P2#1） ============
 
     // 从 node 新建 DOM 节点（插入/替换用）
-    createNode(node) {
+    createNode(node, parentEl) {
         const type = (node.type || '').toLowerCase();
         if (type === 'fragment') {
             const wrapper = document.createDocumentFragment();
-            for (const c of (node.children || [])) wrapper.appendChild(this.createNode(c));
+            for (const c of (node.children || [])) wrapper.appendChild(this.createNode(c, parentEl));
             return wrapper;
         }
         if (type === 'empty') return this.makeEmptySlot();
@@ -466,7 +554,7 @@ class CangjieUI {
         const el = this.createElement(type);
         this.applyAttrs(el, node);
         this.applyActions(el, node);
-        for (const c of (node.children || [])) el.appendChild(this.createNode(c));
+        for (const c of (node.children || [])) el.appendChild(this.createNode(c, el));
         if (el.hasAttribute('data-bind-id')) this.attachBind(el);
         if (el.hasAttribute('data-vscroll')) this.attachVScroll(el);
         if (el.hasAttribute('data-slider')) this.attachSlider(el);
@@ -477,6 +565,7 @@ class CangjieUI {
         if (el.hasAttribute('data-rate')) this.attachRate(el);
         if (el.hasAttribute('data-auto-dismiss')) this.attachAutoDismiss(el);
         if (el.hasAttribute('data-upload-trigger') || el.hasAttribute('data-upload-input')) this.attachUpload(el);
+        if (el.hasAttribute('data-cjxt-teleport')) return this.setupTeleport(el, parentEl);
         return el;
     }
 
@@ -556,6 +645,7 @@ class CangjieUI {
 
     // 原位更新已有元素 el 以匹配 node（tag 一致由 matchesNode 保证）
     reconcileNode(el, node) {
+        if (el && el.__cjxtTeleportTarget) el = el.__cjxtTeleportTarget;
         const type = (node.type || '').toLowerCase();
         if (type === 'text') {
             const t = node.attrs ? (node.attrs.text || '') : '';
@@ -637,7 +727,7 @@ class CangjieUI {
             const node = flat[i];
             let target = existing[e];
             if (!target) {
-                const el = this.createNode(node);
+                const el = this.createNode(node, parentEl);
                 if (el) parentEl.appendChild(el);
                 e++;
                 continue;
@@ -646,10 +736,11 @@ class CangjieUI {
                 this.reconcileNode(target, node);
                 e++;
             } else {
-                const el = this.createNode(node);
+                const el = this.createNode(node, parentEl);
                 if (el) {
                     const oldComp = target.__cjxtComp;
                     if (oldComp && typeof oldComp.destroy === 'function') oldComp.destroy(target);
+                    this.disposeTeleports(target);
                     parentEl.replaceChild(el, target);
                 }
                 existing[e] = el || null;
@@ -660,6 +751,7 @@ class CangjieUI {
             const extra = existing[existing.length - 1];
             const oldComp = extra && extra.__cjxtComp;
             if (oldComp && typeof oldComp.destroy === 'function') oldComp.destroy(extra);
+            this.disposeTeleports(extra);
             if (extra && extra.parentNode === parentEl) parentEl.removeChild(extra);
             existing.pop();
         }
@@ -1235,17 +1327,19 @@ class CangjieUI {
             if (!parentEl) continue;
             const idx = parseInt(parts[parts.length - 1]);
             if (p.op === 'replace' && p.tree) {
-                const old = parentEl.childNodes[idx];
+                const slot = parentEl.childNodes[idx];
+                const old = slot && slot.__cjxtTeleportTarget ? slot.__cjxtTeleportTarget : slot;
                 if (old) {
-                    if (this.matchesNode(old, p.tree)) {
+                    if (this.matchesNode(slot, p.tree)) {
                         // 同类型：原位 reconcile（含 bound input 的 value 守卫，保留 IME/焦点）
-                        this.reconcileNode(old, p.tree);
+                        this.reconcileNode(slot, p.tree);
                     } else {
                         // 类型不匹配：替换前销毁旧的 client 组件
                         const oldComp = old.__cjxtComp;
                         if (oldComp && typeof oldComp.destroy === 'function') oldComp.destroy(old);
-                        const newEl = this.createNode(p.tree);
-                        if (newEl) parentEl.replaceChild(newEl, old);
+                        this.disposeTeleports(slot);
+                        const newEl = this.createNode(p.tree, parentEl);
+                        if (newEl) parentEl.replaceChild(newEl, slot);
                     }
                 }
             }
@@ -1283,6 +1377,8 @@ class CangjieUI {
         // 补丁可能原位改了 textarea 的 value/rows 但没有触发 input 事件；
         // 重算一次自适应高度，避免服务端回写后多行输入框缩回一行。
         if (typeof this.resizeAutosize === 'function') this.resizeAutosize();
+        // 服务端补丁会把浮层的 style 写回 absolute，teleport 目标需要重新按锚点定位。
+        this.repositionTeleports();
     }
     autoScrollAll() {
         document.querySelectorAll('[data-auto-scroll]').forEach((el) => {
@@ -1351,16 +1447,19 @@ class CangjieUI {
     navigateTo(parts, parent) {
         let el = parent.firstElementChild;
         if (!el) return null;
+        if (el.__cjxtTeleportTarget) el = el.__cjxtTeleportTarget;
         let i = 0;
         while (i < parts.length && parts[i] === 'children' && i + 1 < parts.length) {
             const idx = parseInt(parts[i + 1]);
             const children = el.childNodes;
             if (children && idx < children.length) {
                 el = children[idx];
+                if (el && el.__cjxtTeleportTarget) el = el.__cjxtTeleportTarget;
             } else { return null; }
             i += 2;
         }
-        return (i >= parts.length) ? el : null;
+        if (i < parts.length) return null;
+        return el && el.__cjxtTeleportTarget ? el.__cjxtTeleportTarget : el;
     }
     makeEmptySlot() {
         const el = document.createElement('span');

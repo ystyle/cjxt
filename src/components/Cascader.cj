@@ -83,7 +83,7 @@ public class Cascader <: Component {
         parts.add(input)
         if (open) {
             let panel = this.buildPanel()
-            let popper = VNode("div", [panel], attrs: Some(HashMap<String, String>([("class", "el-cascader__dropdown el-popper"), ("style", "position:absolute;top:100%;left:0;z-index:2000;margin-top:4px")])))
+            let popper = VNode("div", [panel], attrs: Some(HashMap<String, String>([("class", "el-cascader__dropdown el-popper"), ("style", "position:absolute;top:100%;left:0;z-index:2000;margin-top:4px"), ("data-cjxt-teleport", "anchor")])))
             parts.add(popper)
         }
         var rootCls = "el-cascader"

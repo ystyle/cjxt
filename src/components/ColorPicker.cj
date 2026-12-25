@@ -179,6 +179,7 @@ public class ColorPicker <: Component {
         VNode("div", [panelInner], attrs: Some(HashMap<String, String>([
             ("class", "el-color-picker__panel el-popper"),
             ("style", "position:absolute;top:100%;left:0;margin-top:8px;z-index:2000"),
+            ("data-cjxt-teleport", "anchor"),
         ])))
     }
 

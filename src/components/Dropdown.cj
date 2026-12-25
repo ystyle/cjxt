@@ -97,7 +97,7 @@ public class Dropdown <: Component {
         let menuUl = VNode("ul", menuItems.toArray(), attrs: Some(HashMap<String, String>([("class", "el-dropdown-menu")])))
         let open = this._open.get()
         let popperStyle = "position:absolute;top:100%;left:0;z-index:2000;margin-top:4px${if (open) { "" } else { ";display:none" }}"
-        let popper = VNode("div", [menuUl], attrs: Some(HashMap<String, String>([("class", "el-dropdown__popper el-popper"), ("style", popperStyle)])))
+        let popper = VNode("div", [menuUl], attrs: Some(HashMap<String, String>([("class", "el-dropdown__popper el-popper"), ("style", popperStyle), ("data-cjxt-teleport", "anchor")])))
         // container
         VNode("div", [triggerSpan, popper], attrs: Some(HashMap<String, String>([("class", "el-dropdown")])))
     }

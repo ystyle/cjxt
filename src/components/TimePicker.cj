@@ -140,6 +140,7 @@ public class TimePicker <: Component {
         VNode("div", [panel], attrs: Some(HashMap<String, String>([
             ("class", "el-picker__popper el-popper"),
             ("style", visible),
+            ("data-cjxt-teleport", "anchor"),
         ])))
     }
 

@@ -177,7 +177,8 @@ v1 的客户端组件全部是 JS：
 
 ## 8. v1 工作项
 
-- [ ] 完成当前稳定性/组件问题（如 Dialog/Drawer 叠加 z-index、浮层 append-to-body）。
+- [x] Dialog/Drawer 叠加 z-index 管理器（master 已有 `src/z_index.cj`）。
+- [x] 浮层 append-to-body：Dropdown / MessageBox / Cascader / DatePicker / TimePicker / ColorPicker（客户端 teleport：portal + 占位节点 + 锚点定位；用例 `src/components/teleport_test.cj`）。
 - [ ] 保持 WS 协议与客户端组件契约稳定，补回归用例。
 - [x] 产出宿主桥/共享层设计（[host-bridge-design.md](host-bridge-design.md)）。
 - [ ] 按设计抽 `cjxt-shared`（VNode/协议/序列化 + HostBridge/HostContext/HostSignal，无服务端依赖），先迁移 yggdrasil 的 `PluginContext`/`PluginSignal`。

@@ -224,7 +224,7 @@ public class DateRangePicker <: Component {
         let rightContent = this.buildRangeContent(next[0], next[1], false, range)
         let body = VNode("div", [leftContent, rightContent], attrs: Some(HashMap<String, String>([("class", "el-picker-panel__body")])))
         let panel = VNode("div", [body], attrs: Some(HashMap<String, String>([("class", "el-picker-panel el-date-range-picker")])))
-        VNode("div", [panel], attrs: Some(HashMap<String, String>([("class", "el-picker__popper el-popper"), ("style", "position:absolute;top:100%;left:0;z-index:1000;margin-top:4px")])))
+        VNode("div", [panel], attrs: Some(HashMap<String, String>([("class", "el-picker__popper el-popper"), ("style", "position:absolute;top:100%;left:0;z-index:1000;margin-top:4px"), ("data-cjxt-teleport", "anchor")])))
     }
 
     private func buildRangeContent(vy: Int64, vm: Int64, isLeft: Bool, range: Option<(String, String)>): IComponent {
@@ -406,7 +406,7 @@ public class DatePicker <: Component {
         let table = buildDayTable(vy, vm, currentValue, Option<(String, String)>.None, vy, vm, this._todayKey, this._disabled, { ctx, key => this.onPick(ctx, key) })
         let body = VNode("div", [header, table], attrs: Some(HashMap<String, String>([("class", "el-picker-panel__body")])))
         let panel = VNode("div", [body], attrs: Some(HashMap<String, String>([("class", "el-picker-panel el-date-picker")])))
-        VNode("div", [panel], attrs: Some(HashMap<String, String>([("class", "el-picker__popper el-popper"), ("style", "position:absolute;top:100%;left:0;z-index:1000;margin-top:4px")])))
+        VNode("div", [panel], attrs: Some(HashMap<String, String>([("class", "el-picker__popper el-popper"), ("style", "position:absolute;top:100%;left:0;z-index:1000;margin-top:4px"), ("data-cjxt-teleport", "anchor")])))
     }
 
     // ── 交互 ──
