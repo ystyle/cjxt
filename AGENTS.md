@@ -191,6 +191,14 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 
 ## 代码总结
 
+### 2026-12-25 v1 方向：WS 服务端驱动为主，cjcj 仅作 island 实验编译器
+
+**结论**（详见 `docs/v1-design.md`）：v1 继续 WS 服务端驱动 + JS 客户端；cjcj 只作为实验性的客户端组件（island）编译器，不进 cjxt 主包构建链，也不做双全量分支/全量转 wasm。Next.js 类 DX（路由、SSR、Server Actions）已有，Leptos 的客户端响应式/hydration 留到 v2 或独立模式。
+
+**依据**：实测 cjcj v0.0.7 `wasm32-js` 有 3 个阻断缺陷（已提 #956 / #957 / #958：-O2 丢 String 导出、foreign interface 参数 CHIR 崩溃、async String→String sema 错）；最小 wasm+适配器 gzip 约 120KB，是现有客户端 JS（30.6KB）的 4 倍；wasm32-js 无 `std.fs`/`std.net`/`std.reflect`，事件回调需 JS 薄桥。
+
+**教训**：WS 是传输层、wasm 是运行时，不是对立轴；重写 68KB 补丁渲染器只会得到更重的 LiveView，wasm 的收益点只在「用仓颉写需要本地交互的客户端组件」。
+
 ### 2026-10-29 多会话并发：渲染上下文必须线程局部（否则数据串台 + SIGSEGV）
 
 **现象**：两个浏览器标签页（= 两条 WS 连接 = 两条线程）并发操作时，某一个的更新
