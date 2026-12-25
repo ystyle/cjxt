@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cjxt cjcj island spike</title>
+  <style>
+    body { font-family: system-ui, sans-serif; padding: 24px; }
+    #app button { margin-right: 8px; }
+    #log { white-space: pre-wrap; color: #555; }
+  </style>
+</head>
+<body>
+  <h1>cjxt × cjcj island 最小 PoC</h1>
+  <div id="app"></div>
+  <p>动作离开 island：</p>
+  <pre id="log"></pre>
+  <script type="module">
+    const actions = [];
+    window.cjxtIslandHost = {
+      emitAction(name, value) {
+        actions.push({ name, value });
+        document.getElementById('log').textContent += `${name} ${value}\n`;
+        // 真实 cjxt island 里这里走 WebSocket / HostTransport 到服务端；
+        // spike 用最小 HTTP POST 证明动作可以离开 wasm。
+        fetch('/action', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name, value })
+        }).catch(() => {});
+      }
+    };
+    window.__cjxtIslandActions = actions;
+
+    const { load } = await import('./counter.mjs');
+    const api = await load();
+    const ok = api.mount('app');
+    if (ok !== 1) throw new Error('mount failed: ' + ok);
+    document.getElementById('inc').addEventListener('click', () => api.bump());
+    window.__cjxtIsland = api;
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+counter.wasm
+counter.mjs
+counter.d.mts
+counter.wasm.wasm-js-exports
+*.cjo
+actions.log
+__pycache__/
