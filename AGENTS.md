@@ -55,7 +55,7 @@ cjxt/                        # 仓库根 = cjpm workspace
 ├── cjxt/                    # 当前主包
 │   ├── cjpm.toml            # 依赖 cjxt_shared = "2.0.0"
 │   ├── src/
-│   │   ├── shared_reexport.cj  # cjxt.* 兼容别名（Signal/Computed/Effect/...）
+│   │   ├── shared_reexport.cj  # public import cjxt_shared.*（重导出模型层）
 │   │   ├── main.cj         入口
 │   │   ├── vnode.cj        ComponentNode 数据模型 + 标签辅助函数
 │   │   ├── component.cj    Component 接口 / 生命周期定义
@@ -209,7 +209,7 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 **cjxt_shared**：迁入 `signal.cj` / `vnode.cj` / `component.cj` / `action.cj` / `session_context.cj` / `dom.cj`（协议+接口+DomSeq）与 `render_bridge.cj`。依赖仅 `std.collection` / `std.convert` / `std.io` / `std.sync` / `stdx.encoding.json.stream`，无 tang/reflect/fs/net。
 
 **关键改动**：
-- **兼容别名**：`cjxt/src/shared_reexport.cj` 用 `type` 别名重导出类/接口/结构/枚举（含泛型、静态方法、枚举变体均可用），函数用薄包装（div/text/domFocus/parseKeyEvent/...）。components/examples/tests 的 `import cjxt.*` 不用改。
+- **重导出**：`cjxt/src/shared_reexport.cj` 用 `public import cjxt_shared.*` 重导出类型/泛型/枚举变体/静态方法/顶层函数；components/examples/tests 的 `import cjxt.*` 不用改。实物验证：Cangjie 支持 `public import`（type 别名 + 函数包装的方案已弃用）。
 - **去 std.reflect**：`AppState` 接口新增 `static func stateKey(): String`；`App.state<T>` / `LifecycleContext.getState<T>` / `ActionContext.getState<T>` 改用 `T.stateKey()`。**破坏性**：所有 AppState 实现必须补静态 key（cjxt 内测试/examples、yggdrasil PluginContext）。
 - **解耦 Session**：`Component.beginRenderScope` 原先直接调 `RenderContext.registerRendered`；改为共享 `RenderBridge`（线程局部 capture，含 begin/endCapture/registerRendered），`RenderContext.begin/endCapture` 委托它。这样脱离 App 的组件测试也正确登记归属（否则只有构造 App 才装 hook，隔离跑 ownership 用例会全红）。
 - **DomApi**：接口 `DomApi` / `DomCommand` / `DomSeq` 在 shared；`DomApiImpl`（持有 App/Session/sink，含 timeout/cancel 调度）与 `domParseResult`/`collectRefsFromTree` 留 cjxt。RenderContext 因依赖 Session 留在 cjxt。
