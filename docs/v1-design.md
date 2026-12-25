@@ -182,7 +182,8 @@ v1 的客户端组件全部是 JS：
 - [ ] 保持 WS 协议与客户端组件契约稳定，补回归用例。
 - [x] 产出宿主桥/共享层设计（[host-bridge-design.md](host-bridge-design.md)）。
 - [x] 按设计先落 `cjxt.host`（HostBridge/HostContext/HostSignal，见 [host-bridge-design.md](host-bridge-design.md)）。
-- [ ] 模型层（VNode/Component/Signal 等）拆成无服务端依赖的 `cjxt-shared`（待定兼容方案；v1 明确不阻塞）。
+- [x] 模型层第一步：新建 `cjxt_shared` 独立包并迁出 `Signal`/`Computed`/`Effect`/`SignalTracker`（`cjxt` 根包用类型别名保留 `cjxt.*` 兼容；`cjxt_shared` 仅依赖 std.collection/std.sync）。
+- [ ] 模型层后续：迁出 VNode/Component/action/renderctx（需去 `std.reflect` 的 AppState 类型键、解耦 Session/DomApi）。
 - [x] 迁移 yggdrasil 的 `PluginContext`/`PluginSignal` 到 `HostContext`/`HostSignal`（atelier-yggdrasil `f7fa922`）：二者变薄门面，`YggdrasilHostBridge` 经 cordis `subscribeLocal` 扇出并按订阅 id 退订；修「同 session 同事件退订误删兄弟」「事件在 pushUpdate 闭包内更新」两个问题。
 - [x] 在独立分支做 cjcj island spike（Counter）：`spike/cjcj-island`（`f28574c`）——DOM 绑定 + JS 事件桥 + action；wasm gzip ~103KB；实测 1000 次同步 bump 5.5ms；新发现 cjcj #959（String 参数 + Option<foreign class> 返回 sema 错），并在 #956 补充「-O2 也丢 String 参数导出」。
 - [ ] 跟踪 cjcj #956 / #957 / #958；修复前不把 wasm 放入发布链。

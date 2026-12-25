@@ -1,4 +1,4 @@
-package cjxt
+package cjxt_shared
 
 import std.collection.ArrayList
 import std.unittest.*

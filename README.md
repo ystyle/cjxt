@@ -2,6 +2,8 @@
 
 仓颉全栈服务端驱动 UI 框架
 
+> 本仓是 cjpm workspace：根 `cjpm.toml` 只含 `[workspace]`；主包在 `cjxt/`，共享模型层在 `cjxt_shared/`。
+
 ## 示例
 
 ```cangjie

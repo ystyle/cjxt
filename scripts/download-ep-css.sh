@@ -9,7 +9,7 @@ if [ ! -f "cjpm.toml" ]; then
   exit 1
 fi
 
-OUT_DIR="public/css"
+OUT_DIR="cjxt/public/css"
 
 # atomgit raw 地址（若文件同步完成可用）
 # URL="https://raw.atomgit.com/ystyle/cjxt/raw/master/examples/public/css/element-plus.css"

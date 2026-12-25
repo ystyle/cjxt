@@ -1,7 +1,17 @@
-package cjxt
+package cjxt_shared
 
 import std.collection.ArrayList
 import std.sync.Mutex
+
+// 脏队列里的最小接口：共享层不依赖 Component（由 cjxt 的 Component 实现）
+public interface DirtyNode {
+    func uid(): Int64
+    func isDirty(): Bool
+    func clearDirty(): Unit
+    func getPath(): String
+    func ownerSid(): String
+    func dispose(): Unit
+}
 
 // ============================================================================
 // 全特性响应式核心：Signal（可写源）/ Computed（派生）/ Effect（副作用）
@@ -10,8 +20,8 @@ import std.sync.Mutex
 
 // 订阅条目：id 用于精确退订（避免依赖闭包相等性）
 public struct SubEntry {
-    let id: Int64
-    let fn: () -> Unit
+    public let id: Int64
+    public let fn: () -> Unit
     public init(id: Int64, fn: () -> Unit) {
         this.id = id
         this.fn = fn
@@ -20,8 +30,8 @@ public struct SubEntry {
 
 // 依赖条目：source 上的第 id 个订阅（供 computed/effect 退订）
 public struct DepEntry {
-    let source: ReactiveNode
-    let id: Int64
+    public let source: ReactiveNode
+    public let id: Int64
     public init(source: ReactiveNode, id: Int64) {
         this.source = source
         this.id = id
@@ -145,7 +155,7 @@ public class SignalTracker {
     static let untrackedDepthTL = ThreadLocal<Int64>()
 
     // ── 跨线程共享：脏组件队列（加锁保护） ──────────────────────
-    static var dirtyComponents = ArrayList<Component>()
+    static var dirtyComponents = ArrayList<DirtyNode>()
     static let dirtyLock = Mutex()
 
     // 供 uiState 等兼容访问（测试也用）——读写一律走下面的受控方法
@@ -202,7 +212,7 @@ public class SignalTracker {
     }
 
     // ── 脏组件队列：受控访问 ──────────────────────────────────
-    public static func addDirty(c: Component): Unit {
+    public static func addDirty(c: DirtyNode): Unit {
         dirtyLock.lock()
         try {
             dirtyComponents.add(c)
@@ -212,11 +222,11 @@ public class SignalTracker {
     }
 
     // 取走全部脏组件并清空（原子：谁取谁负责处理）
-    static func drainDirtyAll(): ArrayList<Component> {
+    public static func drainDirtyAll(): ArrayList<DirtyNode> {
         dirtyLock.lock()
         try {
-            let all = ArrayList<Component>(dirtyComponents)
-            dirtyComponents = ArrayList<Component>()
+            let all = ArrayList<DirtyNode>(dirtyComponents)
+            dirtyComponents = ArrayList<DirtyNode>()
             all
         } finally {
             dirtyLock.unlock()
@@ -224,17 +234,17 @@ public class SignalTracker {
     }
 
     // 查看脏组件（不清空）。会先处理"组件已清脏则移出队列"。
-    public static func snapshotDirty(): ArrayList<Component> {
+    public static func snapshotDirty(): ArrayList<DirtyNode> {
         dirtyLock.lock()
         try {
-            ArrayList<Component>(dirtyComponents)
+            ArrayList<DirtyNode>(dirtyComponents)
         } finally {
             dirtyLock.unlock()
         }
     }
 
     // 放回队列（别的会话的组件留给它自己处理）
-    static func putBackDirty(list: ArrayList<Component>): Unit {
+    public static func putBackDirty(list: ArrayList<DirtyNode>): Unit {
         dirtyLock.lock()
         try {
             for (c in list) {
@@ -246,10 +256,10 @@ public class SignalTracker {
     }
 
     // 全量替换（保留未下发的）
-    static func replaceDirty(list: ArrayList<Component>): Unit {
+    public static func replaceDirty(list: ArrayList<DirtyNode>): Unit {
         dirtyLock.lock()
         try {
-            dirtyComponents = ArrayList<Component>(list)
+            dirtyComponents = ArrayList<DirtyNode>(list)
         } finally {
             dirtyLock.unlock()
         }
@@ -286,7 +296,7 @@ public class SignalTracker {
 
     // 把组件移出脏队列（组件离树后不再参与补丁）。
     // 按 uid 比对：语言层没有引用相等算子，不能拿组件实例直接比较。
-    public static func removeDirty(c: Component): Unit {
+    public static func removeDirty(c: DirtyNode): Unit {
         dirtyLock.lock()
         try {
             var i = 0

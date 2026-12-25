@@ -47,32 +47,43 @@
 ## 项目结构
 
 ```
-src/
-├── main.cj                 入口
-├── vnode.cj                ComponentNode 数据模型 + 标签辅助函数
-├── component.cj            Component 接口 / 生命周期定义
-├── action.cj               ActionContext / PatchResult / Router
-├── signal.cj               Signal<T> 响应式信号 + SignalTracker 自动追踪
-├── css.cj                  CssModule 结构 + cssModule 辅助函数
-├── config.cj               AppConfig 应用配置
-├── diff.cj                 diff / patch 引擎（已废弃，待移除）
-├── session.cj              会话管理 / TTL（含 ulid ID 生成）
-├── registry.cj             路由匹配 + 守卫/布局（@Page 宏运行时）
-├── html.cj                 HTML 壳生成 + 内联前端 JS（CangjieUI）
-├── ws.cj                   wsSendJson / wsSendText / wsClose
-├── app.cj                  App 类 + 会话循环 + initSignals 信号集成
-├── macros/                 宏定义目录（macro package）
-├── demo/                   演示应用（demo 子包）
-├── signal_test.cj          Signal 单元测试
-├── vnode_test.cj           vnode 单元测试
-├── action_test.cj          action 单元测试
-├── registry_test.cj        registry 单元测试
-└── diff_test.cj            diff 单元测试
+cjxt/                        # 仓库根 = cjpm workspace
+├── cjpm.toml                # 只含 [workspace]（根不能同时是 package）
+├── cjxt_shared/             # 共享模型层（无服务端依赖）
+│   ├── cjpm.toml
+│   └── src/                 # signal.cj + signal_test.cj（后续 VNode/Component/action）
+├── cjxt/                    # 当前主包
+│   ├── cjpm.toml            # 依赖 cjxt_shared = "1.6.0"
+│   ├── src/
+│   │   ├── shared_reexport.cj  # cjxt.* 兼容别名（Signal/Computed/Effect/...）
+│   │   ├── main.cj         入口
+│   │   ├── vnode.cj        ComponentNode 数据模型 + 标签辅助函数
+│   │   ├── component.cj    Component 接口 / 生命周期定义
+│   │   ├── action.cj       ActionContext / PatchResult / Router
+│   │   ├── signal.cj       Signal<T> 响应式信号 + SignalTracker 自动追踪
+│   │   ├── css.cj          CssModule 结构 + cssModule 辅助函数
+│   │   ├── config.cj       AppConfig 应用配置
+│   │   ├── diff.cj         diff / patch 引擎（已废弃，待移除）
+│   │   ├── session.cj      会话管理 / TTL（含 ulid ID 生成）
+│   │   ├── registry.cj     路由匹配 + 守卫/布局（@Page 宏运行时）
+│   │   ├── html.cj         HTML 壳生成 + 内联前端 JS（CangjieUI）
+│   │   ├── ws.cj           wsSendJson / wsSendText / wsClose
+│   │   ├── app.cj          App 类 + 会话循环 + initSignals 信号集成
+│   │   ├── macros/         宏定义目录（macro package）
+│   │   ├── demo/           演示应用（demo 子包）
+│   │   └── *_test.cj       同包单元测试
+│   └── public/             编译期 @EmbedString 读取的 CSS/JS
+├── examples/               示例应用（path 依赖 ../cjxt）
+├── tests/                  组件独立测试包（path 依赖 ../cjxt）
+├── scripts/                构建脚本（路径已指向 cjxt/public）
+├── docs/ docs-site/ 文档
+└── AGENTS.md
 ```
 
-- `cjpm` 只扫描 `src/*.cj` 顶层文件，子目录仅 `macros/` 支持
+- `cjpm` 只扫描成员包 `src/*.cj` 顶层文件，子目录仅 `macros/` 支持
 - 所有源码使用 `package cjxt`（宏包使用 `macro package`）
 - 测试文件放在 `src/` 下与源码同包
+- 在仓库根执行 `cjpm build` / `cjpm test` 会构建 workspace 成员；示例与独立测试包仍各自在 `examples/`、`tests/` 下构建
 
 ## 环境配置
 

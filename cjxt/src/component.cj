@@ -81,7 +81,7 @@ public interface IComponent <: JsonSerializable {
 private let componentUidSeq = AtomicInt64(1)
 
 // 自定义组件的唯一基类。继承此类即可获得脏追踪、路径、事件注册等能力
-public abstract class Component <: IComponent {
+public abstract class Component <: IComponent & DirtyNode {
     var _dirty: Bool = false
     var _path: String = ""
     var _events = HashMap<String, ActionHandler>()

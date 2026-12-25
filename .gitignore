@@ -5,7 +5,7 @@ build-script-cache/
 *.log
 *.macrocall
 .DS_Store
-public/css/bundle.css
+cjxt/public/css/bundle.css
 *.bak
 .worktrees/
 docs-site/node_nodules

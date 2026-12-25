@@ -268,9 +268,13 @@ public class RenderContext {
     public static func collectDirty(): ArrayList<IComponent> {
         let all = SignalTracker.snapshotDirty()
         let dirtyList = ArrayList<IComponent>()
-        for (c in all) {
-            if (c.isDirty()) {
-                dirtyList.add(c)
+        for (d in all) {
+            match (d) {
+                case c: Component =>
+                    if (c.isDirty()) {
+                        dirtyList.add(c)
+                    }
+                case _ => ()
             }
         }
         // 父覆盖子过滤
@@ -285,7 +289,14 @@ public class RenderContext {
 
     // 取出全局脏队列并清空（脏标记的清理由调用方按组件进行）
     public static func drainDirty(): ArrayList<Component> {
-        SignalTracker.drainDirtyAll()
+        let result = ArrayList<Component>()
+        for (d in SignalTracker.drainDirtyAll()) {
+            match (d) {
+                case c: Component => result.add(c)
+                case _ => ()
+            }
+        }
+        result
     }
 
     // 挑出属于本会话**当前页面树**的脏组件：
@@ -295,7 +306,7 @@ public class RenderContext {
     public static func collectOwnedDirty(session: Session): ArrayList<IComponent> {
         let candidates = drainDirty()
         let owned = ArrayList<IComponent>()
-        let otherSession = ArrayList<Component>()
+        let otherSession = ArrayList<DirtyNode>()
         for (c in candidates) {
             if (!c.isDirty()) { continue }
             if (session.ownsComponent(c)) {
@@ -328,7 +339,7 @@ public class RenderContext {
     // 别的会话的脏标记必须留着——它们的更新只会由自己会话的 sendPatch 处理，
     // 被这里顺手清掉就等于丢更新。
     public static func clearDirtyForSession(session: Session): Unit {
-        let remain = ArrayList<Component>()
+        let remain = ArrayList<DirtyNode>()
         for (c in SignalTracker.snapshotDirty()) {
             let sid = c.ownerSid()
             if (sid == "" || sid == session.id) {

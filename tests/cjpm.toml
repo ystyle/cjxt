@@ -23,4 +23,7 @@
   path-option = ["${CANGJIE_STDX_PATH}"]
 
 [dependencies]
-  "cjxt" = { path = ".." }
+  "cjxt" = { path = "../cjxt" }
+
+[replace]
+  cjxt_shared = { path = "../cjxt_shared" }

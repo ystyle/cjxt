@@ -3,9 +3,9 @@
 # 输出到 public/css/element-plus.css
 
 set -e
-BASE="public/scss/element-plus/element-plus.scss"
-SASS_FLAGS="--load-path=public/scss/element-plus"
-OUT="public/css/element-plus.css"
+BASE="cjxt/public/scss/element-plus/element-plus.scss"
+SASS_FLAGS="--load-path=cjxt/public/scss/element-plus"
+OUT="cjxt/public/css/element-plus.css"
 
 mkdir -p "$(dirname "$OUT")"
 sass "$BASE" "$OUT" $SASS_FLAGS
