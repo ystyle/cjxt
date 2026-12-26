@@ -231,7 +231,7 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 
 **已迁移**：atelier-yggdrasil `f7fa922`（`YggdrasilHostBridge` 经 cordis `subscribeLocal` 扇出；`PluginContext`/`PluginSignal` 变薄门面；修按身份退订、事件先更新 Signal 再推送）。
 
-**未做**：VNode/Component/Signal 物理拆包（v1 不阻塞，需要新包布局与兼容策略，待定）。
+**后续（2026-12-26）**：`HostBridge` 接口已上移到 `cjxt_shared`（根包 `public import` 重导出为 `cjxt.HostBridge`）；`HostContext`/`HostSignal` 因依赖 `App`/`AppState` 仍留在 `cjxt.host`。yggdrasil 改为 `import cjxt.HostBridge`；cjxt_shared 依赖仍只有 std + stdx.encoding.json.stream。
 
 ### 2026-12-25 浮层 append-to-body（服务端标记 + 客户端 portal）
 

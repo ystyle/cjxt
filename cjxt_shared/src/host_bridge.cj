@@ -1,4 +1,4 @@
-package cjxt.host
+package cjxt_shared
 
 import stdx.encoding.json.JsonValue
 

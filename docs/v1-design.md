@@ -181,7 +181,7 @@ v1 的客户端组件全部是 JS：
 - [x] 浮层 append-to-body：Dropdown / MessageBox / Cascader / DatePicker / TimePicker / ColorPicker（客户端 teleport：portal + 占位节点 + 锚点定位；用例 `src/components/teleport_test.cj`）。
 - [x] 保持 WS 协议与客户端组件契约稳定，补回归用例：`src/ws_protocol_contract_test.cj` 6 例（出站帧 kind/字段形状）、`src/components/client_component_test.cj` 5 例（@ClientComponent props/类型/actions 与 handler 接线）。
 - [x] 产出宿主桥/共享层设计（[host-bridge-design.md](host-bridge-design.md)）。
-- [x] 按设计先落 `cjxt.host`（HostBridge/HostContext/HostSignal，见 [host-bridge-design.md](host-bridge-design.md)）。
+- [x] 按设计先落宿主桥：`HostBridge` 接口在 `cjxt_shared`，`HostContext`/`HostSignal` 在 `cjxt.host`（见 [host-bridge-design.md](host-bridge-design.md)）。
 - [x] 模型层第一步：新建 `cjxt_shared` 独立包并迁出 `Signal`/`Computed`/`Effect`/`SignalTracker`（`cjxt` 根包 `public import cjxt_shared.*` 重导出，`cjxt.*` 导入不变；`cjxt_shared` 仅依赖 std.collection/std.sync）。
 - [x] 模型层后续：VNode/Component/action/session_context/dom 协议迁入 `cjxt_shared`；`AppState` 改为「注册序号 key + 运行时类型匹配」去 `std.reflect`（无需静态 key）；RenderContext 的会话相关部分保留 `cjxt`。产品版本 1.6.0（`public import` 重导出保留 `cjxt.*` 导入）。
 - [x] 迁移 yggdrasil 的 `PluginContext`/`PluginSignal` 到 `HostContext`/`HostSignal`（atelier-yggdrasil `f7fa922`）：二者变薄门面，`YggdrasilHostBridge` 经 cordis `subscribeLocal` 扇出并按订阅 id 退订；修「同 session 同事件退订误删兄弟」「事件在 pushUpdate 闭包内更新」两个问题。

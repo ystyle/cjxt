@@ -105,7 +105,7 @@ ui.patch(componentId, patch) -> cjxt patch 或整棵子树
 
 ## 7. 迁移步骤（v1.x，低风险）
 
-> 进度：第 3 步的 `HostBridge` / `HostContext` / `HostSignal` 已落在 `cjxt.host`（`src/host/`）；yggdrasil 已迁移；模型层 `Signal/VNode/Component/action/session_context/dom 协议` 已迁入 `cjxt_shared`，`HostBridge` 接口仍留在 `cjxt.host`（依赖 App/AppState，尚未上移到共享层）。
+> 进度：`HostBridge` 接口已迁入 `cjxt_shared`（由 `cjxt` 根包 `public import` 重导出为 `cjxt.HostBridge`）；`HostContext` / `HostSignal`（依赖 App/AppState/Signal 的服务端实现）仍在 `cjxt.host`。yggdrasil 已迁移并改 import `cjxt.HostBridge`。模型层 `Signal/VNode/Component/action/session_context/dom 协议` 均已迁入 `cjxt_shared`。
 
 1. **先落设计 + 用例**：本文件 + `HostBridge` / `HostSignal` 接口与内存实现测试。
 2. **抽 `cjxt-shared` 模型层**：`cjxt` 保留 re-export，下游无感；去共享路径上的 `std.reflect`。
