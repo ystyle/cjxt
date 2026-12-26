@@ -200,6 +200,12 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 
 ## 代码总结
 
+### 2026-12-25 v1 契约回归用例（WS 帧 + 客户端组件）
+
+**新增**：`cjxt/src/ws_protocol_contract_test.cj` 6 例（ConnectedMsg/ErrorMsg/PatchMsg/PushMsg/FullTreeMsg/TitleMsg/DenyMsg/AuthMsg 的 kind 与关键字段；可选字段缺省不输出）；`cjxt/src/components/client_component_test.cj` 5 例（@ClientComponent 生成 props/render、JSON 类型保持、Popconfirm confirm/cancel 走标准 action handlerMap、无回调时 actions 为空、ClientComponentNode.on 按 id 收集 handler）。workspace 全量 447/447。
+
+**未做/挂起**：cjcj #956/#957/#958/#959 上游反馈等下个版本，wasm 暂不进发布链。
+
 ### 2026-12-25 monorepo + cjxt_shared 模型层迁移（1.6.0）
 
 **布局**：仓库根是 cjpm workspace（根 cjpm.toml 只放 `[workspace]`）；当前包在 `cjxt/`，共享模型层在 `cjxt_shared/`；`workspace.toml` + cjpm-ws 管统一版本 1.6.0（拓扑序 `cjxt_shared → cjxt`）。examples/tests 用 path 依赖，并为本地构建加 `[replace] cjxt_shared`。
