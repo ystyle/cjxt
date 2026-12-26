@@ -31,9 +31,37 @@ class LayoutProbePage <: Component {
     }
 }
 
+class LayoutPathProbePage <: Component {
+    public init() {}
+
+    public func render(): IComponent {
+        div([text("路径探测")], attrs: Some(HashMap<String, String>([("class", "probe-page-path")])))
+    }
+}
+
 @Test
 public class LayoutOnceE2ETest {
     static var port: UInt16 = 18151
+
+    @TestCase
+    public func testLayoutWrappedPageTracksNestedPath(): Unit {
+        // 动态更新按 page.getPath() 生成补丁路径；页面被 layout 包住后
+        // 必须记录它在 layout 树里的真实路径，不能是 ""（否则一次信号更新替换整棵树/丢布局）。
+        let layoutFn: LayoutFn = { raw: IComponent => div([raw]) }
+        let guardFn: GuardFn = { _: HashMap<String, String> => None }
+        RouteRegistry.global().register("/layout-path-probe", { => LayoutPathProbePage() },
+            "布局路径", guardFn, layoutFn)
+        let app = App()
+        let sid = match (app.openDetachedSession("/layout-path-probe")) {
+            case Some(s) => s
+            case None => @Fail("openDetachedSession 应返回 session id"); ""
+        }
+        let sess = app.sessions.get(sid).getOrThrow()
+        match (sess.page) {
+            case c: Component => @Expect(c.getPath(), "children/0")
+            case _ => @Fail("expected Component page")
+        }
+    }
 
     @TestCase
     public func testLayoutAppliedExactlyOnceAfterWsResume(): Unit {

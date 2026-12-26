@@ -200,6 +200,13 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 
 ## 代码总结
 
+### 2026-12-26 布局页面动态补丁丢外壳（页面 path 被记成空串）
+
+**现象**：示例站点 Counter 点 +1 后，页头/导航/布局全部消失，只剩计数器卡片；再刷新恢复。用 agent-browser 实测发现。
+**根因**：各渲染入口调用 `applyLayout(path, page.renderWithScope())`，页面在套 layout **之前**就以 `path=""` 渲染成 VNode；`expandTree` 只遍历到 VNode，页面 Component 的 path 永远停在 `""`。之后信号更新让页面组件变脏，`sendPatch` 按 `component.getPath()` 下发 `path=""` 的 replace，整棵树（含 layout）被页面正文替换。
+**修复**：`applyLayout` 改为接收**页面 Component 实例**（`applyLayout(path, page)`），交给 `expandTree` 在 layout 树中的真实位置展开并调用 `renderWithScope(path)`；页面 path 因此是 `children/…`，补丁只替换页面正文。6 处渲染入口统一改。
+**验证**：`layout_once_e2e_test.cj` 新增 `testLayoutWrappedPageTracksNestedPath`（断言 layout 包裹后 page.getPath()=="children/0"）；agent-browser 复测 Counter 点 +1 布局保留；workspace 448/448、tests 361/361、examples 构建通过。
+
 ### 2026-12-25 v1 契约回归用例（WS 帧 + 客户端组件）
 
 **新增**：`cjxt/src/ws_protocol_contract_test.cj` 6 例（ConnectedMsg/ErrorMsg/PatchMsg/PushMsg/FullTreeMsg/TitleMsg/DenyMsg/AuthMsg 的 kind 与关键字段；可选字段缺省不输出）；`cjxt/src/components/client_component_test.cj` 5 例（@ClientComponent 生成 props/render、JSON 类型保持、Popconfirm confirm/cancel 走标准 action handlerMap、无回调时 actions 为空、ClientComponentNode.on 按 id 收集 handler）。workspace 全量 447/447。

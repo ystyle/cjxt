@@ -306,7 +306,7 @@ public class App {
         rm.component.onMount(LifecycleContext(session.id, rm.params, None, None, states: session.states, sessionContext: session.sessionContext))
         session.page = rm.component
         session.tree = this.renderPageTree(session,
-            { => RenderContext.expandTree(applyLayout(path, rm.component.renderWithScope()), "") })
+            { => RenderContext.expandTree(applyLayout(path, rm.component), "") })
         session.refreshHandlers(session.tree)
         session.refreshRefs(session.tree)
         RenderContext.clearDirtyForSession(session)
@@ -543,7 +543,7 @@ public class App {
         // "layout 只在 WS 之后才出现"且每次连接都整树重发）。
         // applyLayout 的唯一职责就是套一次壳，页面渲染入口处调用它是对的。
         let tree = this.renderPageTree(session,
-            { => RenderContext.expandTree(applyLayout(session.path, page.renderWithScope()), "") })
+            { => RenderContext.expandTree(applyLayout(session.path, page), "") })
         session.page = page
         session.tree = tree
         session.refreshHandlers(tree)
@@ -916,7 +916,7 @@ public class App {
     /// （不标 private：同包测试需覆盖「恢复 → 树里入口出现」）
     func rerenderInPlace(session: Session): Unit {
         session.tree = this.renderPageTree(session,
-            { => RenderContext.expandTree(applyLayout(session.path, session.page.renderWithScope()), "") })
+            { => RenderContext.expandTree(applyLayout(session.path, session.page), "") })
     }
 
     /// 延迟页面重渲：按 session.path 重新解析并渲染（守卫未通过 → 守卫指定页面）
@@ -1016,7 +1016,7 @@ public class App {
 
     private func initSignals(sink: PageSink, state: SessionState, session: Session): Unit {
         let tree = this.renderPageTree(session,
-            { => RenderContext.expandTree(applyLayout(state.path, state.page.renderWithScope()), "") })
+            { => RenderContext.expandTree(applyLayout(state.path, state.page), "") })
         session.refreshHandlers(tree)
         session.refreshRefs(tree)
         session.tree = tree
@@ -1639,7 +1639,7 @@ public class App {
         let mountCtx = LifecycleContext(session.id, routeParams, None, None, states: session.states, sessionContext: session.sessionContext)
         newPage.onMount(mountCtx)
         let tree = this.renderPageTree(session,
-            { => RenderContext.expandTree(applyLayout(path, newPage.renderWithScope()), "") })
+            { => RenderContext.expandTree(applyLayout(path, newPage), "") })
         session.refreshHandlers(tree)
         session.refreshRefs(tree)
         session.updatePage(newPage, tree)
