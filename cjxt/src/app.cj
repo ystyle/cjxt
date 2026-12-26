@@ -94,8 +94,9 @@ public class App {
     }
 
     public func state<T>(factory: () -> T): App where T <: AppState {
-        let name = T.stateKey()
-        this.stateRegs.add(StateReg(factory, name))
+        // 不用类型名做 key：按注册顺序分配，getState<T> 用运行时类型匹配（无反射）
+        let key = "state#${this.stateRegs.size}"
+        this.stateRegs.add(StateReg(factory, key))
         this
     }
 
@@ -444,7 +445,7 @@ public class App {
             return
         }
         for (reg in this.stateRegs) {
-            session.states.add(reg.typeName, reg.factory())
+            session.states.add(reg.key, reg.factory())
         }
         session.sessionContext = Some(this.createSessionContext(session))
         session.statesInitialized = true
@@ -1706,11 +1707,11 @@ class NavFlag {
 
 class StateReg {
     let factory: () -> AppState
-    let typeName: String
+    let key: String
 
-    public init(factory: () -> AppState, typeName: String) {
+    public init(factory: () -> AppState, key: String) {
         this.factory = factory
-        this.typeName = typeName
+        this.key = key
     }
 }
 

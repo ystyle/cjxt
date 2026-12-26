@@ -4,9 +4,7 @@ import std.collection.{HashMap, ArrayList}
 import std.convert.*
 import stdx.encoding.json.stream.{JsonWriter, JsonSerializable}
 
-public interface AppState {
-    static func stateKey(): String
-}
+public interface AppState {}
 
 // 按键事件信息：由前端 keydown/keyup 委托捕获，随 action 消息回传服务端
 public struct KeyEvent {
@@ -58,6 +56,25 @@ public func doGetState<T>(s: AppState): T where T <: AppState {
         case t: T => t
         case _ => throw Exception("type mismatch for AppState")
     }
+}
+
+// 按注册顺序的 key（state#0、state#1…）选择同类型最后注册的实例：
+// 旧实现用类型名做 key，HashMap.add 同 key 覆盖 = 后注册生效；这里保持 last-wins，
+// 且不再需要每个 AppState 实现写静态 stateKey（也去掉了 std.reflect）。
+public func findRegisteredState<T>(states: HashMap<String, AppState>): Option<T> where T <: AppState {
+    var bestKey = ""
+    var found: Option<T> = None
+    for ((k, s) in states) {
+        match (s) {
+            case t: T =>
+                if (bestKey == "" || k.size > bestKey.size || (k.size == bestKey.size && k > bestKey)) {
+                    bestKey = k
+                    found = Some(t)
+                }
+            case _ => ()
+        }
+    }
+    found
 }
 
 public enum PatchResult {
@@ -159,11 +176,9 @@ public struct ActionContext {
     }
 
     public func getState<T>(): T where T <: AppState {
-        let key = T.stateKey()
-        let raw = this.sessionStates.get(key)
-        match (raw) {
-            case Some(s) => doGetState<T>(s)
-            case None => throw Exception("AppState not registered: ${key}")
+        match (findRegisteredState<T>(this.sessionStates)) {
+            case Some(s) => s
+            case None => throw Exception("AppState not registered")
         }
     }
 

@@ -2,7 +2,7 @@
 cjc-version = "1.1.0"
 name = "cjxt_shared"
 description = "cjxt 共享模型层（无服务端依赖）：Signal / VNode / Component / 协议数据"
-version = "2.0.0"
+version = "1.6.0"
 output-type = "static"
 compile-option = "-Woff unused"
 link-option = ""

@@ -6,7 +6,6 @@ import examples.showcase.*
 import std.collection.HashMap
 
 class InputsState <: AppState {
-    public static func stateKey(): String { "examples.InputsState" }
     var inputText = Signal<String>("")
     var inputEmail = Signal<String>("")
     var inputSearch = Signal<String>("")

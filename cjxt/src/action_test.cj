@@ -62,14 +62,28 @@ public class ActionTest {
     @TestCase
     public func testGetState(): Unit {
         let st = HashMap<String, AppState>()
-        let key = CounterState.stateKey()
-        st.add(key, CounterState())
+        st.add("state#0", CounterState())
         let router = Router("s1", { _ => () })
         let ctx = ActionContext("s1", HashMap<String, String>(), HashMap<String, String>(), router, sessionStates: st)
         let s = ctx.getState<CounterState>()
         @Expect(s.counter.get(), 0)
         s.counter.set(42)
         @Expect(s.counter.get(), 42)
+    }
+
+    @TestCase
+    public func testDuplicateStateRegistrationLastWins(): Unit {
+        // 旧实现按类型名做 key、HashMap.add 覆盖 = 后注册生效；序号 key + 类型匹配保持 last-wins
+        let st = HashMap<String, AppState>()
+        let first = CounterState()
+        first.counter.set(1)
+        let second = CounterState()
+        second.counter.set(2)
+        st.add("state#0", first)
+        st.add("state#1", second)
+        let router = Router("s1", { _ => () })
+        let ctx = ActionContext("s1", HashMap<String, String>(), HashMap<String, String>(), router, sessionStates: st)
+        @Expect(ctx.getState<CounterState>().counter.get(), 2)
     }
 
     @TestCase
@@ -81,6 +95,5 @@ public class ActionTest {
 }
 
 class CounterState <: AppState {
-    public static func stateKey(): String { "cjxt.test.CounterState" }
     var counter = Signal<Int64>(0)
 }

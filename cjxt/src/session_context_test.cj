@@ -14,7 +14,6 @@ import std.unittest.testmacro.*
 
 // 测试用应用态（验证 initStates 同时初始化应用态与会话上下文）
 class CtxTestState <: AppState {
-    public static func stateKey(): String { "cjxt.test.CtxTestState" }
     var flag: Int64 = 0
 }
 
@@ -208,7 +207,7 @@ public class SessionContextStateTest {
         let session = Session("s8", div([]), div([]))
         app.initStates(session)
         // 应用态与上下文都在
-        @Expect(session.states.get(CtxTestState.stateKey()).isSome(), true)
+        @Expect(findRegisteredState<CtxTestState>(session.states).isSome(), true)
         @Expect(session.sessionContext.isSome(), true)
         // 默认实现类型
         match (session.sessionContext.getOrThrow()) {

@@ -178,10 +178,9 @@ public struct LifecycleContext {
     }
 
     public func getState<T>(): T where T <: AppState {
-        let key = T.stateKey()
-        match (this.states.get(key)) {
-            case Some(s) => doGetState<T>(s)
-            case None => throw Exception("AppState not registered: ${key}")
+        match (findRegisteredState<T>(this.states)) {
+            case Some(s) => s
+            case None => throw Exception("AppState not registered")
         }
     }
 

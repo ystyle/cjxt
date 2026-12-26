@@ -203,7 +203,6 @@ func clearSession(ctx: ActionContext): Unit {
 // ==================== 会话级应用状态（每会话一份）====================
 
 public class SessionDemoState <: AppState {
-    public static func stateKey(): String { "examples.SessionDemoState" }
     // 登录表单（bind 到 Input）
     var username = Signal<String>("")
     var password = Signal<String>("")

@@ -51,16 +51,14 @@ cjxt/                        # 仓库根 = cjpm workspace
 ├── cjpm.toml                # 只含 [workspace]（根不能同时是 package）
 ├── cjxt_shared/             # 共享模型层（无服务端依赖）
 │   ├── cjpm.toml
-│   └── src/                 # signal.cj + signal_test.cj（后续 VNode/Component/action）
+│   └── src/                 # signal/vnode/component/action/session_context/dom/render_bridge + signal_test
 ├── cjxt/                    # 当前主包
-│   ├── cjpm.toml            # 依赖 cjxt_shared = "2.0.0"
+│   ├── cjpm.toml            # 依赖 cjxt_shared = "1.6.0"
 │   ├── src/
 │   │   ├── shared_reexport.cj  # public import cjxt_shared.*（重导出模型层）
 │   │   ├── main.cj         入口
-│   │   ├── vnode.cj        ComponentNode 数据模型 + 标签辅助函数
-│   │   ├── component.cj    Component 接口 / 生命周期定义
-│   │   ├── action.cj       ActionContext / PatchResult / Router
-│   │   ├── signal.cj       Signal<T> 响应式信号 + SignalTracker 自动追踪
+│   │   ├── renderctx.cj    渲染上下文（组件捕获委托给 shared RenderBridge）
+│   │   ├── dom.cj          DomApiImpl 服务端实现 + 树遍历辅助
 │   │   ├── css.cj          CssModule 结构 + cssModule 辅助函数
 │   │   ├── config.cj       AppConfig 应用配置
 │   │   ├── diff.cj         diff / patch 引擎（已废弃，待移除）
@@ -202,22 +200,22 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 
 ## 代码总结
 
-### 2026-12-25 monorepo + cjxt_shared 模型层迁移（2.0.0）
+### 2026-12-25 monorepo + cjxt_shared 模型层迁移（1.6.0）
 
-**布局**：仓库根是 cjpm workspace（根 cjpm.toml 只放 `[workspace]`）；当前包在 `cjxt/`，共享模型层在 `cjxt_shared/`；`workspace.toml` + cjpm-ws 管统一版本 2.0.0（拓扑序 `cjxt_shared → cjxt`）。examples/tests 用 path 依赖，并为本地构建加 `[replace] cjxt_shared`。
+**布局**：仓库根是 cjpm workspace（根 cjpm.toml 只放 `[workspace]`）；当前包在 `cjxt/`，共享模型层在 `cjxt_shared/`；`workspace.toml` + cjpm-ws 管统一版本 1.6.0（拓扑序 `cjxt_shared → cjxt`）。examples/tests 用 path 依赖，并为本地构建加 `[replace] cjxt_shared`。
 
 **cjxt_shared**：迁入 `signal.cj` / `vnode.cj` / `component.cj` / `action.cj` / `session_context.cj` / `dom.cj`（协议+接口+DomSeq）与 `render_bridge.cj`。依赖仅 `std.collection` / `std.convert` / `std.io` / `std.sync` / `stdx.encoding.json.stream`，无 tang/reflect/fs/net。
 
 **关键改动**：
 - **重导出**：`cjxt/src/shared_reexport.cj` 用 `public import cjxt_shared.*` 重导出类型/泛型/枚举变体/静态方法/顶层函数；components/examples/tests 的 `import cjxt.*` 不用改。实物验证：Cangjie 支持 `public import`（type 别名 + 函数包装的方案已弃用）。
-- **去 std.reflect**：`AppState` 接口新增 `static func stateKey(): String`；`App.state<T>` / `LifecycleContext.getState<T>` / `ActionContext.getState<T>` 改用 `T.stateKey()`。**破坏性**：所有 AppState 实现必须补静态 key（cjxt 内测试/examples、yggdrasil PluginContext）。
+- **去 std.reflect / 自动状态定位**：`AppState` 恢复空标记接口；`App.state<T>` 按注册序号生成内部 key（`state#0`…），`LifecycleContext.getState<T>` / `ActionContext.getState<T>` 用 `findRegisteredState<T>` 遍历 `states` 做运行时类型匹配，并选 key 最大者——保持旧「同类型后注册覆盖」的 last-wins 语义。不再需要每个 AppState 写 `stateKey()`；cjcj wasm 探针确认泛型 type match 可编译、可运行。
 - **解耦 Session**：`Component.beginRenderScope` 原先直接调 `RenderContext.registerRendered`；改为共享 `RenderBridge`（线程局部 capture，含 begin/endCapture/registerRendered），`RenderContext.begin/endCapture` 委托它。这样脱离 App 的组件测试也正确登记归属（否则只有构造 App 才装 hook，隔离跑 ownership 用例会全红）。
 - **DomApi**：接口 `DomApi` / `DomCommand` / `DomSeq` 在 shared；`DomApiImpl`（持有 App/Session/sink，含 timeout/cancel 调度）与 `domParseResult`/`collectRefsFromTree` 留 cjxt。RenderContext 因依赖 Session 留在 cjxt。
 - 字段可见性：VNode/Component/action 的 `_` 字段与 `setOwnerSid` 等改为 public（根包 RenderContext/组件/测试跨包访问）。
 
 **验证**：workspace 435/435（cjxt + cjxt_shared）、tests 361/361、examples build 通过；`cjpm ws check` 通过；隔离跑 `ComponentOwnershipTest` 4/4（验证 RenderBridge 不依赖 App 构造）。
 
-**下游**：yggdrasil 的 `PluginContext` 需补 `stateKey()`（本仓本地 replace 跟随 cjxt 2.0.0）。
+**下游**：yggdrasil 无需改 AppState（临时 `stateKey()` 已移除）；本仓本地 replace 跟随 cjxt 1.6.0。
 
 ### 2026-12-25 cjxt.host：HostBridge / HostContext / HostSignal 落地
 

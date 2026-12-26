@@ -8,7 +8,6 @@ import stdx.encoding.json.JsonValue
 // 宿主上下文：per-session 注入的 AppState（在 onMount 里 lc.getState<HostContext>() 取）。
 // 能力：invoke 转发、事件订阅、事件后触发 App.pushUpdate。
 public class HostContext <: AppState {
-    public static func stateKey(): String { "cjxt.host.HostContext" }
     let bridge: HostBridge
     let app: Option<App>
     let lock: Mutex = Mutex()

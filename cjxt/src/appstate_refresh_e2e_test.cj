@@ -16,7 +16,6 @@ import stdx.net.http.{WebSocket, WebSocketFrameType}
 import stdx.net.http.WebSocketFrame
 
 class RefreshProbeState <: AppState {
-    public static func stateKey(): String { "cjxt.test.RefreshProbeState" }
     public var hits = Signal<Int64>(0)
 }
 
@@ -64,7 +63,7 @@ public class AppStateRefreshE2ETest {
         let s1 = app.sessions.get(sid1)
         let st1 = match (s1) {
             case Some(sess) =>
-                match (sess.states.get(RefreshProbeState.stateKey())) {
+                match (findRegisteredState<RefreshProbeState>(sess.states)) {
                     case Some(s: RefreshProbeState) => s.hits.set(42)
                     case _ => ()
                 }
@@ -73,7 +72,7 @@ public class AppStateRefreshE2ETest {
         // 二次读取确认写入生效
         let val1 = match (app.sessions.get(sid1)) {
             case Some(sess) =>
-                match (sess.states.get(RefreshProbeState.stateKey())) {
+                match (findRegisteredState<RefreshProbeState>(sess.states)) {
                     case Some(s: RefreshProbeState) =>
                         match (s.hits.get()) {
                             case v => v
@@ -98,7 +97,7 @@ public class AppStateRefreshE2ETest {
         println("[rp] sid1=${sid1} sid2=${sid2} sidChanged=${sid1 != sid2}")
         let val2 = match (app.sessions.get(sid2)) {
             case Some(sess) =>
-                match (sess.states.get(RefreshProbeState.stateKey())) {
+                match (findRegisteredState<RefreshProbeState>(sess.states)) {
                     case Some(s: RefreshProbeState) =>
                         match (s.hits.get()) {
                             case v => v
