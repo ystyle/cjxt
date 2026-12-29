@@ -364,6 +364,10 @@ public class IslandNode <: IComponent {
     public let _fallback: Option<IComponent>
     public let _instanceId: String
     public let _refName: String
+    // 逻辑 action 名 → 稳定 handler id（expandTree 生成，随节点下发到前端）
+    public let _actions: Option<HashMap<String, String>>
+    // handler id → ActionHandler（expandTree 后为稳定 id；展开前 key 为逻辑 action 名）
+    public let _handlers: Option<HashMap<String, ActionHandler>>
 
     public init(
         name: String,
@@ -371,7 +375,9 @@ public class IslandNode <: IComponent {
         src!: String = "",
         fallback!: Option<IComponent> = None,
         instanceId!: String = "",
-        refName!: String = ""
+        refName!: String = "",
+        actions!: Option<HashMap<String, String>> = None,
+        handlers!: Option<HashMap<String, ActionHandler>> = None
     ) {
         this._name = name
         this._props = props
@@ -379,17 +385,33 @@ public class IslandNode <: IComponent {
         this._fallback = fallback
         this._instanceId = instanceId
         this._refName = refName
+        this._actions = actions
+        this._handlers = handlers
     }
 
     public func render(): IComponent { this }
 
     /// 返回带实例 id 的副本（expandTree 在路径确定后调用；空 id 时用路径派生）
     public func withInstanceId(id: String): IslandNode {
-        IslandNode(this._name, props: this._props, src: this._src, fallback: this._fallback, instanceId: id, refName: this._refName)
+        IslandNode(this._name, props: this._props, src: this._src, fallback: this._fallback, instanceId: id, refName: this._refName,
+            actions: this._actions, handlers: this._handlers)
     }
 
     public func ref(name: String): IslandNode {
-        IslandNode(this._name, props: this._props, src: this._src, fallback: this._fallback, instanceId: this._instanceId, refName: name)
+        IslandNode(this._name, props: this._props, src: this._src, fallback: this._fallback, instanceId: this._instanceId, refName: name,
+            actions: this._actions, handlers: this._handlers)
+    }
+
+    /// 注册一个逻辑 action：island 内 `bridge.action("name", params)` 会映射到服务端 ActionHandler。
+    public func on(name: String, handler: ActionHandler): IslandNode {
+        let hs = HashMap<String, ActionHandler>()
+        match (this._handlers) {
+            case Some(m) => for ((k, v) in m) { hs[k] = v }
+            case None => ()
+        }
+        hs[name] = handler
+        IslandNode(this._name, props: this._props, src: this._src, fallback: this._fallback, instanceId: this._instanceId, refName: this._refName,
+            actions: this._actions, handlers: Some(hs))
     }
 
     public func toJson(w: JsonWriter): Unit {
@@ -399,6 +421,10 @@ public class IslandNode <: IComponent {
         w.writeName("props").writeValue(this._props)
         if (this._src != "") { w.writeName("src").writeValue(this._src) }
         if (this._refName != "") { w.writeName("ref").writeValue(this._refName) }
+        match (this._actions) {
+            case Some(a) => if (a.size > 0) { w.writeName("actions").writeValue(a) }
+            case None => ()
+        }
         match (this._fallback) {
             case Some(fb) =>
                 w.writeName("fallback")
@@ -409,6 +435,10 @@ public class IslandNode <: IComponent {
     }
 
     public func collectHandlers(out: HashMap<String, ActionHandler>): Unit {
+        match (this._handlers) {
+            case Some(m) => for ((k, v) in m) { out[k] = v }
+            case None => ()
+        }
         match (this._fallback) {
             case Some(fb) => fb.collectHandlers(out)
             case None => ()

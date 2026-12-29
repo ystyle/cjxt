@@ -1,7 +1,7 @@
 [workspace]
-  members = ["cjxt_shared", "cjxt"]
-  build-members = ["cjxt_shared", "cjxt"]
-  test-members = ["cjxt_shared", "cjxt"]
+  members = ["cjxt_shared", "cjxt", "create-cjxt-app"]
+  build-members = ["cjxt_shared", "cjxt", "create-cjxt-app"]
+  test-members = ["cjxt_shared", "cjxt", "create-cjxt-app"]
   compile-option = ""
   override-compile-option = ""
   link-option = ""

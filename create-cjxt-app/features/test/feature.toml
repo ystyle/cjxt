@@ -1,0 +1,4 @@
+name = "test"
+title = "单元测试"
+description = "仓颉 unittest 骨架（src/main_test.cj）"
+templates = ["minimal", "web"]

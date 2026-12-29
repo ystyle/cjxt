@@ -23,8 +23,8 @@ public struct MenuCategory {
 
 let menuGroups: Array<MenuCategory> = [
     MenuCategory("基础", ["Button", "ButtonGroup", "Card", "RowCol", "Container", "Scrollbar", "Divider", "Text", "Link", "Tag", "Badge", "Space", "Icon"]),
-    MenuCategory("表单", ["Input", "InputNumber", "Switch", "Radio", "Checkbox", "RadioButton", "CheckboxButton", "InputOtp", "InputTag", "Segmented", "Rate", "Select", "Slider", "Form"]),
-    MenuCategory("数据", ["Table", "Collapse", "Pagination", "DatePicker", "DateRangePicker", "Calendar", "TimePicker", "Tree", "Cascader", "Upload", "Transfer", "Splitter"]),
+    MenuCategory("表单", ["Input", "InputNumber", "Switch", "Radio", "Checkbox", "RadioButton", "CheckboxButton", "InputOtp", "InputTag", "Segmented", "Rate", "Select", "SelectV2", "Slider", "Form"]),
+    MenuCategory("数据", ["Table", "TableV2", "Collapse", "Pagination", "DatePicker", "DateRangePicker", "Calendar", "TimePicker", "Tree", "TreeV2", "Cascader", "Upload", "Transfer", "Splitter"]),
     MenuCategory("导航", ["Tabs", "Breadcrumb", "Steps", "Dropdown", "Anchor", "PageHeader", "Affix", "Backtop"]),
     MenuCategory("反馈", ["Alert", "Message", "Notification", "Loading", "Skeleton", "MessageBox"]),
     MenuCategory("遮罩层", ["Dialog", "Drawer", "Tooltip", "Popover", "Popconfirm"]),
@@ -112,9 +112,11 @@ class ShowcasePage <: Component {
             case "Checkbox" => demoCheckbox(this.state)
             case "Rate" => demoRate(this.state)
             case "Select" => demoSelect(this.state)
+            case "SelectV2" => demoSelectV2(this.state)
             case "Slider" => demoSlider(this.state)
             case "Form" => demoForm(this.state)
             case "Table" => demoTable(this.state)
+            case "TableV2" => demoTableV2(this.state)
             case "Dialog" => demoDialog(this.state)
             case "Drawer" => demoDrawer(this.state)
             case "Tooltip" => demoTooltip(this.state)
@@ -145,6 +147,7 @@ class ShowcasePage <: Component {
             case "Steps" => demoSteps(this.state)
             case "Dropdown" => demoDropdown(this.state)
             case "Tree" => demoTree(this.state)
+            case "TreeV2" => demoTreeV2(this.state)
             case "Cascader" => demoCascader(this.state)
             case "Upload" => demoUpload(this.state)
             case "Timeline" => demoTimeline(this.state)
@@ -197,9 +200,11 @@ class ShowcasePage <: Component {
             case "Checkbox" => propsCheckbox()
             case "Rate" => propsRate()
             case "Select" => propsSelect()
+            case "SelectV2" => propsSelectV2()
             case "Slider" => propsSlider()
             case "Form" => propsForm()
             case "Table" => propsTable()
+            case "TableV2" => propsTableV2()
             case "Dialog" => propsDialog()
             case "Drawer" => propsDrawer()
             case "Tooltip" => propsTooltip()
@@ -230,6 +235,7 @@ class ShowcasePage <: Component {
             case "Steps" => propsSteps()
             case "Dropdown" => propsDropdown()
             case "Tree" => propsTree()
+            case "TreeV2" => propsTreeV2()
             case "Cascader" => propsCascader()
             case "Upload" => propsUpload()
             case "Timeline" => propsTimeline(this.state)

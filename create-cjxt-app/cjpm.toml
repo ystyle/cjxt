@@ -1,0 +1,38 @@
+[package]
+  cjc-version = "1.1.0"
+  name = "create_cjxt_app"
+  organization = "ystyle"
+  description = "create-cjxt-app：cjxt 应用脚手架（模板 + 特性 + 已有项目 add）"
+  version = "0.1.0"
+  output-type = "executable"
+  compile-option = "-Woff unused --static"
+  include = ["/src", "/templates", "/features", "/build.cj", "/LICENSE", "/README.md"]
+  license = ["MIT"]
+  authors = ["ystyle"]
+  repository = "https://atomgit.com/ystyle/cjxt"
+
+[dependencies]
+  # 编译期把 templates/ 与 features/ 嵌进二进制（发布形态不依赖外部目录）
+  embed = "1.0.8"
+  # 版本号编译期从本包 cjpm.toml 读，不手写
+  cjpminfo = "1.2.1"
+  # 解析 template.toml / feature.toml
+  tomlcj = "1.0.1"
+  # TUI 底层：raw mode / 带超时读键（readKeyTimeout）/ 备用屏幕。
+  # 终端核心库（独立发布）：raw mode / readKeyTimeout / 备用屏幕。
+  "ystyle::terminal" = "0.1.0"
+
+[target.x86_64-unknown-linux-gnu.bin-dependencies]
+  path-option = ["${CANGJIE_STDX_PATH}"]
+[target.aarch64-unknown-linux-gnu.bin-dependencies]
+  path-option = ["${CANGJIE_STDX_PATH}"]
+[target.x86_64-apple-darwin.bin-dependencies]
+  path-option = ["${CANGJIE_STDX_PATH}"]
+[target.aarch64-apple-darwin.bin-dependencies]
+  path-option = ["${CANGJIE_STDX_PATH}"]
+[target.x86_64-w64-mingw32.bin-dependencies]
+  path-option = ["${CANGJIE_STDX_PATH}"]
+[target.aarch64-linux-ohos.bin-dependencies]
+  path-option = ["${CANGJIE_STDX_PATH}"]
+[target.x86_64-linux-ohos.bin-dependencies]
+  path-option = ["${CANGJIE_STDX_PATH}"]

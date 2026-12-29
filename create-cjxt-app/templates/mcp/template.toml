@@ -1,0 +1,5 @@
+name = "mcp"
+title = "MCP 服务 + Web UI"
+description = "MCP 端点（/mcp）与 cjxt 控制台同端口"
+features = ["components", "docker", "ci", "test"]
+default_features = ["components"]

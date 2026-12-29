@@ -16,6 +16,21 @@ class IslandProbePage <: Component {
     }
 }
 
+let islandActionProbeCount = Signal<Int64>(0)
+
+@Page["/__island-action-probe", "island action probe"]
+class IslandActionProbePage <: Component {
+    public init() {}
+    public func render(): IComponent {
+        let props = HashMap<String, JsonSerializable>()
+        props["count"] = islandActionProbeCount.get()
+        div([IslandNode("Counter", props: props).on("inc", { _ =>
+            islandActionProbeCount.set(islandActionProbeCount.get() + 1)
+            PatchResult.ReRender
+        })])
+    }
+}
+
 // IslandNode 占位节点契约：wire 形状、路径派生实例 id、fallback 子树与 handler 收集、ref 寻址。
 @Test
 public class IslandNodeTest {
@@ -93,6 +108,50 @@ public class IslandNodeTest {
         @Expect(html.contains("island:Counter"), true)
         @Expect(html.contains("island:children/0"), true)
         @Expect(html.contains("\"count\":7"), true)
+        let _ = app.closeDetachedSession(sid)
+    }
+
+    @TestCase
+    public func testIslandActionsStabilizedAndCollected(): Unit {
+        let called = Box<Bool>(false)
+        let h: ActionHandler = { _ =>
+            called.value = true
+            PatchResult.ReRender
+        }
+        let tree = RenderContext.expandTree(div([IslandNode("Counter").on("inc", h)]), "")
+        let handlers = HashMap<String, ActionHandler>()
+        let json = serializeSubtree(tree, handlers)
+        @Expect(json.contains("\"actions\":{\"inc\":\"h:children/0:island:inc\"}"), true)
+        @Expect(handlers.contains("h:children/0:island:inc"), true)
+        let fn = handlers.get("h:children/0:island:inc").getOrThrow()
+        let ctx = ActionContext("s-island", HashMap<String, String>(), HashMap<String, String>(),
+            Router("s-island", { _ => () }))
+        let _ = fn(ctx)
+        @Expect(called.value, true)
+        // 重渲染后稳定 id 不变（island 端不需要同步 action id）
+        let tree2 = RenderContext.expandTree(div([IslandNode("Counter").on("inc", h)]), "")
+        let handlers2 = HashMap<String, ActionHandler>()
+        let json2 = serializeSubtree(tree2, handlers2)
+        @Expect(json2.contains("\"actions\":{\"inc\":\"h:children/0:island:inc\"}"), true)
+    }
+
+    @TestCase
+    public func testIslandActionDispatchesThroughSession(): Unit {
+        islandActionProbeCount.set(0)
+        let app = App()
+        let (sid, html) = app.renderDetachedPage("/__island-action-probe").getOrThrow()
+        @Expect(html.contains("\"inc\":\"h:children/0:island:inc\""), true)
+        let _ = app.drainDetachedFrames(sid)
+        let ok = app.feedDetachedMessage(sid,
+            "{\"type\":\"action\",\"name\":\"h:children/0:island:inc\",\"params\":{}}")
+        @Expect(ok, true)
+        let out = app.drainDetachedFrames(sid)
+        var sawPatch = false
+        for (item in out) {
+            if (item.contains("\"count\":1")) { sawPatch = true }
+        }
+        @Expect(sawPatch, true)
+        islandActionProbeCount.set(0)
         let _ = app.closeDetachedSession(sid)
     }
 }

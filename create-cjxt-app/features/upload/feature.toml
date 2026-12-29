@@ -1,0 +1,6 @@
+name = "upload"
+title = "文件上传"
+description = "serveUpload 端点与上传目录清理"
+templates = ["minimal", "web"]
+wiring = [".serveUpload(\"/_cjxt/uploads\", \"uploads\", authorize: { _ => true })"]
+manual = ["在 main() 里调用 startUploadCleanup(\"uploads\")，示例每 5 分钟清理一次上传目录"]

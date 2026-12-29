@@ -1,0 +1,5 @@
+name = "showcase"
+title = "组件库演示站"
+description = "多组件演示页（按钮 / 输入 / 开关 / 标签），裁剪自官方演示站"
+features = ["components", "auth", "upload", "docker", "ci", "test"]
+default_features = ["components"]

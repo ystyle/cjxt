@@ -336,3 +336,111 @@ public func propsUpload(): IComponent {
         propRow("onUploaded", "(UploadFile) -> Unit", "上传成功回调"),
     ])
 }
+
+// TreeV2 演示：1000 个节点，每 50 个带两个子节点。
+func manyTreeV2Nodes(): ArrayList<TreeV2Node> {
+    let out = ArrayList<TreeV2Node>()
+    for (i in 0..1000) {
+        if (i % 50 == 0) {
+            out.add(TreeV2Node("v2-${i}", "虚拟节点 ${i}", children: ArrayList<TreeV2Node>([
+                TreeV2Node("v2-${i}-0", "子节点 ${i}-0"),
+                TreeV2Node("v2-${i}-1", "子节点 ${i}-1"),
+            ])))
+        } else {
+            out.add(TreeV2Node("v2-${i}", "虚拟节点 ${i}"))
+        }
+    }
+    out
+}
+
+public func demoTreeV2(st: ShowcaseState): Array<IComponent> {
+    [
+        demoSection("虚拟滚动（1000 节点，island 本地滚动）", [
+            TreeV2(manyTreeV2Nodes())
+                .height(300)
+                .itemSize(26)
+                .indent(16)
+                .highlightCurrent()
+                .expanded(st.treeV2Expanded)
+                .currentKey(st.treeV2Current)
+                .onNodeClick { id, label =>
+                    st.treeV2Label.set(label)
+                    PatchResult.ReRender
+                },
+            div([text("当前选中：${st.treeV2Label.get()}")], attrs: Some(HashMap<String, String>([("class", cls("row"))]))),
+            div([text("默认 expandOnClickNode=true：点标签会选中并展开/收起；点图标只展开/收起")], attrs: Some(HashMap<String, String>([("class", cls("row"))]))),
+        ]),
+    ]
+}
+
+public func propsTreeV2(): IComponent {
+    div([
+        propRow("TreeV2Node(id, label, children, disabled)", "String·String·Array·Bool", "节点数据"),
+        propRow("TreeV2.height(px)", "Int64（默认 200）", "虚拟列表高度"),
+        propRow("TreeV2.itemSize(px)", "Int64（默认 26）", "行高"),
+        propRow("TreeV2.indent(px)", "Int64（默认 16）", "每层缩进"),
+        propRow("TreeV2.expandOnClickNode(bool)", "Bool（默认 true）", "点标签时展开/收起"),
+        propRow("TreeV2.highlightCurrent()", "方法", "高亮当前节点"),
+        propRow("TreeV2.defaultExpandedKeys(keys)", "ArrayList<String>", "初始展开节点"),
+        propRow("TreeV2.expanded(signal)", "Signal<HashMap<String, Bool>>", "展开状态外置"),
+        propRow("TreeV2.currentKey(signal)", "Signal<String>", "选中节点外置"),
+        propRow("TreeV2.onNodeClick(id, label)", "(String, String) -> Unit", "节点点击回调"),
+        propRow("依赖", "App.UseIslands()", "启用 island 虚拟滚动必须注册内置资产"),
+    ])
+}
+
+func initTableV2Data(): ArrayList<TableRow> {
+    let base = initTableData()
+    let out = ArrayList<TableRow>()
+    for (i in 0..250) {
+        for (r in base) {
+            out.add(TableRow(r.date, "${r.name} ${i}", r.state, r.city, r.address, r.price))
+        }
+    }
+    out
+}
+
+public func demoTableV2(st: ShowcaseState): Array<IComponent> {
+    if (st.tableV2Data.get().size == 0) { st.tableV2Data.set(initTableV2Data()) }
+    let table = TableV2<TableRow>()
+        .data(st.tableV2Data)
+        .height(400)
+        .rowHeight(44)
+        .headerHeight(44)
+        .border()
+        .stripe()
+        .rowKey({ r => r.name })
+        .onRowClick({ r, i, ctx =>
+            st.tableV2Clicked.set("${r.name} / ${r.date}")
+            PatchResult.ReRender
+        })
+        .add(TableV2Column<TableRow>().key("date").title("Date").accessor({ r => r.date }).width(120))
+        .add(TableV2Column<TableRow>().key("name").title("Name").accessor({ r => r.name }).width(120))
+        .add(TableV2Column<TableRow>().key("price").title("Price").accessor({ r => r.price }).width(90).align(TableAlign.Right))
+        .add(TableV2Column<TableRow>().key("state").title("State").accessor({ r => r.state }).width(120))
+        .add(TableV2Column<TableRow>().key("city").title("City").accessor({ r => r.city }).flexGrow(1))
+        .add(TableV2Column<TableRow>().key("address").title("Address").accessor({ r => r.address }).flexGrow(2))
+    [
+        demoSection("虚拟滚动（1000 行，island 本地滚动）", [
+            div([table], attrs: Some(HashMap<String, String>([("class", cls("row"))]))),
+            div([text("点击行：${st.tableV2Clicked.get()}")], attrs: Some(HashMap<String, String>([("class", cls("row"))]))),
+        ]),
+    ]
+}
+
+public func propsTableV2(): IComponent {
+    div([
+        propRow("TableV2Column<T>.key / title", "String", "列 key / 标题"),
+        propRow("TableV2Column<T>.accessor", "(T) -> String", "列取值器"),
+        propRow("TableV2Column<T>.formatter", "(String) -> String", "文本格式化"),
+        propRow("TableV2Column<T>.width / flexGrow", "Int64", "固定列宽 / 自适应权重"),
+        propRow("TableV2Column<T>.align", "Left | Center | Right", "对齐方式"),
+        propRow("TableV2<T>.data(signal)", "Signal<ArrayList<T>>", "行数据"),
+        propRow("TableV2<T>.add(TableV2Column<T>)", "Chain", "添加列"),
+        propRow("TableV2.height(px) / rowHeight(px) / headerHeight(px)", "Int64（默认 400 / 50 / 50）", "高度 / 行高 / 表头高"),
+        propRow("TableV2.width(px)", "Int64（默认 100%）", "表格宽度"),
+        propRow("TableV2.rowKey(fn) / onRowClick(fn)", "回调", "行 key / 行点击"),
+        propRow("TableV2.border() / stripe() / emptyText", "方法 / String", "边框 / 斑马纹 / 空态文本"),
+        propRow("依赖", "App.UseIslands()", "启用 island 虚拟滚动必须注册内置资产"),
+    ])
+}

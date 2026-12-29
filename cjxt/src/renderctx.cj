@@ -223,7 +223,27 @@ public class RenderContext {
                         Some(expandTree(f, fpath))
                     case None => None
                 }
-                IslandNode(isl._name, props: isl._props, src: isl._src, fallback: fb, instanceId: id, refName: isl._refName)
+                // 逻辑 action 名 → 路径派生稳定 handler id；重渲染后 id 不变。
+                // 已展开过的节点（_actions 非空）原样保留，避免二次展开把稳定 id 当逻辑名。
+                var actions = isl._actions
+                var handlers = isl._handlers
+                if (actions.isNone()) {
+                    match (isl._handlers) {
+                        case Some(logical) =>
+                            let acts = HashMap<String, String>()
+                            let hs = HashMap<String, ActionHandler>()
+                            for ((name, fn) in logical) {
+                                let sid = makeStableHandlerId(path, "island:${name}")
+                                acts[name] = sid
+                                hs[sid] = fn
+                            }
+                            actions = Some(acts)
+                            handlers = Some(hs)
+                        case None => ()
+                    }
+                }
+                IslandNode(isl._name, props: isl._props, src: isl._src, fallback: fb, instanceId: id, refName: isl._refName,
+                    actions: actions, handlers: handlers)
             case other =>
                 expandTree(other.render(), path)
         }

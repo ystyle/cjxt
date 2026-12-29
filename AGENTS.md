@@ -198,7 +198,123 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 - **宏生成的类保持干净**：`@Prop` 返回空 token（不保留原字段声名），生成的类只有 `_props` + `init()` + `render()` → `ClientComponentNode(...)`。无死代码，无顶层 `let _cc_X = ...` 注册语句。
 - **Props 类型支持**：`_props: HashMap<String, JsonSerializable>`，`@Prop` 字段可声明 `String` / `Int64` / `Bool` / `Float64` 等类型，宏生成带正确类型的构造器参数。`writeValue(this._props)` 输出正确 JSON 类型（数字、布尔值不会变字符串）。
 
+### wasm island（虚拟滚动 / V2）
+
+- **两条路径共存**：轻量交互走 JS 客户端组件（`@ClientComponent`/`ClientComponentNode`/`window.__CJXT_COMPONENTS__`）；需要本地状态/大数据虚拟滚动走 wasm island（`IslandNode`/`window.CJXT.registerIsland`）。两者共用 VNode/Signal/action/patch。
+- **资产**：`App.addIsland(name, js, wasm, mjs!)`；`App.UseIslands()` 注册内置 `virtual-list` 并注入 `cjxt-island.css`；资产路由 `/_cjxt/islands/<name>.{js,mjs,wasm}`（no-store）；默认 CSP 加 `'wasm-unsafe-eval'`。
+- **V2 组件**：`TreeV2` / `SelectV2` / `TableV2` 共用 `VirtualListIsland` + `virtual-list` wasm；普通 `Select`/`Table`/`Tree`/`Transfer` 不加 `virtualScroll`。
+- 详细说明：`docs-site/docs/basics/frontend-components.md`。
+- 教程：`docs-site/docs/basics/client-component-tutorial.md`（JS 客户端组件）、`docs-site/docs/basics/island-tutorial.md`（内置 VirtualListIsland 用法 + 自写 wasm island）。
+
 ## 代码总结
+
+### 2026-12-29 M4：旧 VirtualList 收口与前端组件文档
+
+- 旧泛型 `VirtualList<T>` 保留服务端窗口模式（不迁移、不删 API）；空白帧受服务端往返限制，大列表推荐 V2/island。
+- 新增 `docs-site/docs/basics/frontend-components.md`：JS 客户端组件与 wasm island 两条前端路径、接入方式、当前 V2 共用 `virtual-list` island、普通组件与 V2 边界。
+- 现状：**JS / wasm 两种前端组件共存**——轻量交互走 JS 客户端组件（`@ClientComponent`/`window.__CJXT_COMPONENTS__`），大数据本地滚动走 wasm island（`IslandNode`/`window.CJXT.registerIsland`）；V2 三件套共用同一个 `virtual-list` wasm。
+- 文档：`docs-site/docs/basics/frontend-components.md`、`docs/2026-12-29-island-virtual-scroll-refactor.md`、`docs/component-library-plan.md`。
+
+### 2026-12-29 TableV2（island 虚拟滚动，V2 方向）
+
+- 新增 `TableV2Column<T>`（key/title/width/flexGrow/align/accessor/formatter/className）与 `TableV2<T>`（data/add/height/width/rowHeight/headerHeight/rowKey/onRowClick/emptyText/border/stripe）。
+- `VirtualRow` 新增 `cells: ArrayList<VirtualCell>` 与 `paddingLeft`；island 渲染表格单元格（flex/width/align），表头由服务端渲染。
+- 示例站「数据」组新增 TableV2（1000 行）；浏览器实测只渲染 15 行、滚到底显示 249 行数据、行点击回写 `Tom 0 / 2016-05-03`。
+- 测试：`TableV2Test` 1 例；cjxt workspace 477/477、tests 366/366。能力边界：固定列/展开行/排序/自定义单元格 render 未实现。
+
+### 2026-12-29 SelectV2（island 虚拟滚动，V2 方向）
+
+- 新增 `SelectV2Option(value, label, disabled)` 与 `SelectV2(options)`：bind/bindOpen/bindMulti/bindFilter/placeholder/disabled/multiple/clearable/filterable/height/itemHeight/onChange。
+- 下拉面板用 `VirtualListIsland`（height 274 / itemHeight 34），过滤在服务端按 label 子串匹配；island 现在会高亮所有 `selected` 行（多选）。
+- 示例站「表单」组新增 SelectV2：单选 1000 项 + 多选/过滤 1000 项；浏览器实测 15 行窗口、滚到底显示 999、单选回填、多选 tag、过滤 99 命中 8 行。
+- 测试：`SelectV2Test` 2 例；cjxt workspace 477/477、tests 365/365。
+
+### 2026-12-29 TreeV2（island 虚拟滚动，V2 方向）
+
+- 普通 `Transfer`/`Tree` 的 virtualScroll 已按用户反馈撤回；虚拟滚动只做 V2 组件。
+- 新增 `TreeV2Node(id, label, children, disabled)` 与 `TreeV2(data)`：height/itemSize/indent/expandOnClickNode/highlightCurrent/defaultExpandedKeys/expanded/currentKey/onNodeClick。
+- `VirtualRow` 增加 `indentPx`（island 按像素缩进）；TreeV2 使用 `VirtualListIsland`，expandOnClickNode 默认 true，点标签展开/收起、点图标只展开/收起。
+- 示例站「数据」组新增 TreeV2（1000 节点）；浏览器实测只渲染 18 行，展开节点 50 后滚动位置保持、子节点可见。
+- 测试：`TreeV2Test` 1 例；cjxt workspace 477/477、tests 363/363。
+
+### 2026-12-29 island 虚拟滚动重构 M3a（Tree 接入，已撤回）
+
+- 用户反馈：普通组件按 Element Plus 对齐，不应有 `virtualScroll`；已撤回 `Tree.virtualScroll()` 及示例/测试，保留 island 内核的 `expandable/expanded`、`toggle` action、`onToggle` 供 V2 组件使用。
+- `VirtualRow` 增加 `expandable` / `expanded`；island 渲染 `▸/▾` 图标并发送 `toggle` action（点击图标或左右方向键），`VirtualListIsland` 增加 `onToggle`。
+- `Tree.virtualScroll()` 将展开后的可见节点扁平化为 `VirtualRow`（indent=层级、selected=当前节点、actionValue=label），选中/展开通过现有 `currentKey`/`expanded` Signal 回写。
+- 示例站 Tree 增加 1000 节点虚拟滚动演示；浏览器实测只渲染 18 行，展开图标后出现子节点，选中行高亮。
+- 测试：`TreeVirtualScrollTest` 1 例；cjxt workspace 477/477、tests 364/364。Table 接入仍未做。
+
+### 2026-12-29 island 虚拟滚动重构 M2（Transfer 接入，已撤回）
+
+- 用户反馈：`Transfer` 不应有 `virtualScroll`（EP 普通 Transfer 无此能力），已撤回；虚拟滚动改做 V2 组件。
+- `Transfer.virtualScroll()` 启用 island 虚拟滚动：左右面板各一个 `VirtualListIsland`，行数据由 `TransferOption` 转 `VirtualRow`（`☐`/`☑` 前缀）。
+- 点击行经 island `onSelect` → 现有 `toggle()` 更新绑定 Signal，保持服务端选中语义；`filterable` 仍未做。
+- 示例站 Transfer 增加 1000 项虚拟滚动演示；浏览器实测左面板 998 项只渲染 16 行、滚到底显示虚拟项 999、点击虚拟项 987 后计数 997/1000 + 3/1000。
+- 测试：`testVirtualScrollRendersIslandWithRows`；cjxt workspace 477/477、tests 363/363。
+
+### 2026-12-29 island 虚拟滚动重构 M1（共享虚拟列表内核）
+
+- wasm island `cjxt/islands/virtual_list/`：固定行高、窗口/spacer、本地滚动、选中/键盘；不依赖 cjxt_shared，体积 gzip 437,496 B。
+- `VirtualListIsland` 服务端组件 + `VirtualRow`/`VirtualListProps`；`App.UseIslands()` 嵌入并注册 `/_cjxt/islands/virtual-list.{js,mjs,wasm}`。
+- 示例页 `/virtual-list-island`（1000 行）：浏览器实测滚动期间 WebSocket send 0、DOM 只渲染窗口行（mount 内 18 行）；点击行经 `bridge.action("select")` 回写服务端 Signal。
+- 测试：`VirtualListIslandTest` 1 例；cjxt workspace 477/477、tests 362/362、examples 构建通过。
+- 注意：数字型 DOM 属性用 `Float64`（`scrollTop` 用 Int64 会导致 wasm trap 134）；island 的 props 数字字段用 `JsonInt` 解析。
+
+### 2026-12-29 island 虚拟滚动重构 M0（island action + 内置资产）
+
+- `IslandNode` 增加逻辑 action：`on(name, handler)`；`expandTree` 生成稳定 handler id `h:<path>:island:<name>`，`serialize` 下发 `actions` map，`collectHandlers` 收集 handler。
+- JS 壳 `makeIslandBridge(st)` 增加 `action(name, params)`：从 `st.actions` 查稳定 id，params 统一转字符串后发送标准 `type:"action"` 帧。
+- `App.addIsland(name, js, wasm)`：注册内置资产，`setupRoutes` 挂 `/_cjxt/islands/<name>.js|.wasm`；默认 CSP 在存在 island 资产时自动加 `'wasm-unsafe-eval'`（自定义 `AppConfig.csp` 仍需自己加）。
+- 测试：`IslandNodeTest` 8 例（含 action 稳定化、handler 收集、detached 会话 action 分发、props 回写）、`IslandAssetTest` 1 例；`cjxt` workspace 全量待跑。
+- 计划文档：`docs/2026-12-29-island-virtual-scroll-refactor.md`（M0 已做，M1-M4 待做）。
+
+### 2026-12-29 create-cjxt-app M3（showcase / mcp 模板）
+
+- 新增模板 `showcase`（组件演示页：Button/Input/Switch/Tag）与 `mcp`（MCP 端点 `/mcp` + cjxt UI 同端口，含 `mcp_distributor.cj`、`mcp`/`jsonvalue`/`tang` 依赖）。
+- `mcp` 模板要点：`SessionHttpServerTransport` + `McpServer`；`ComposeDistributor().mount("/mcp", McpRouteDistributor(transport))`，fallback 挂 `uiApp.router()`；**合并模式下必须自己调 `uiApp.setupRoutes()`**（否则页面 404，`serve()` 才注册路由）。
+- 模板 `cjpm.toml` 的 `compile-option` 改为 `-Woff unused --static`（与 Dockerfile 的静态二进制假设一致，否则镜像里缺 libcangjie-runtime）。
+- 可执行产物名：当前 cjpm（1.1.0）产物是 `target/release/bin/main`（不是包名）——生成提示/模板 README/Dockerfile 都按 `main` 写；`cjpm run` 也可用。
+- 安装别名：包名 `create_cjxt_app` 不能含连字符；`create-cjxt-app/build.cj` 的 `post-build` 钩子额外产出 `create-cjxt-app` 别名（同 `cjpm-ws` 的做法），`cjpm install --name create-cjxt-app` 选取它。workspace 根用 `cjpm build -m create-cjxt-app` 构建时产物在根 target，钩子同时检查成员目录和 `../target`。
+- 验证：48 测全绿（向导测试改为按模板名计算 Down 步数，避免新增模板后步数失效）；showcase/mcp/minimal 模板生成项目均 `cjpm build` 通过；mcp 模板实测 UI 200 + MCP initialize 正常，minimal 实测 UI 200。
+- 待办：`desktop`（cj-tauri 未上中心仓）与 `wasm`（cjcj）两个 preview 模板未做。终端核心已拆为独立库 `ystyle::terminal` 0.1.0（2026-12-30 发布），create-cjxt-app 已改为版本依赖。
+
+### 2026-12-29 create-cjxt-app M2（add 命令 + auth/upload 特性）
+
+- `src/add.cj`：`detectProject`（向上找 cjpm.toml，解析 package/org/dependencies，确认有 cjxt）、`insertDependency`（行级插入 [dependencies]、保留注释、已有键跳过）、`planAdd`/`applyAdd`（特性文件跳过已存在、main.cj 标记处接入代码、cjpm.toml 依赖；无标记只给手工步骤）。
+- `feature.toml` 新增 `deps` / `manual` 字段（`FeatureManifest`）；`add` 用 `wiring` 注入、`deps` 插依赖、`manual` 打手工提示。
+- 新增特性：`auth`（`src/auth.cj` 的 validateToken + `.auth(...)` 接入）、`upload`（`src/upload.cj` 的 startUploadCleanup + `.serveUpload(...)` 接入，清理调用留手工步骤）。
+- `injectWiring` 改为**保留标记之间已有内容**再追加：原来会把旧内容丢掉，连续 `add auth` / `add upload` 时前一个特性的接入代码被覆盖（冒烟时发现，已加用例钉住）。
+- `add` 幂等：已有文件跳过、已在 main.cj 的 wiring 不重复插入、已有依赖不重复插。
+- 验证：48 测全绿；生成 minimal → add auth/upload/docker/test → `cjpm build` 通过、main.cj 两个接入代码都在；对 cjreg/chronomem/milestone 跑 `add docker --dry-run`（文件已存在跳过）、`add auth --dry-run`（无标记 → 只给手工步骤）。
+- 坑：`Directory.walk` 只走一层（M0 已记）；测试里写含转义的 TOML 串注意 Cangjie 字符串转义层数；向导测试依赖特性顺序（模板特性列表改了要同步改测试按键步骤）。
+
+### 2026-12-29 create-cjxt-app M1（TUI 交互向导）
+
+- 依赖独立终端库 `ystyle::terminal` 0.1.0（raw mode / `readKeyTimeout` / 备用屏幕）；xisp 侧 `xisp_terminal` 已改成本地薄封装（re-export），xisp 发版待其它内容一起。
+- `src/tui.cj`：`KeySource` 接口（`TerminalKeySource` 走终端、测试用脚本源）+ `Screen`（备用屏幕/整屏重绘/恢复）
+  + 控件 `TextInput` / `Select` / `MultiSelect` / `Confirm`（`WidgetAction.Continue|Submit|Cancel`，render 返回行数组便于快照断言）。
+- `src/wizard.cj`：`runWizard(keys, draw, source, prefilledName, defaultTemplate)`，流程：项目名 → 模板 → 特性（按模板 manifest 过滤、默认勾选 default_features）→ 确认；Esc/Ctrl+C/n 返回 None。
+- `src/cli.cj`：`generate` 拆出 `runPlan`（计划+写盘）与 `interactiveGenerate`（raw 模式 + 备用屏幕 + runWizard，try/finally 保证恢复终端）；无 `--template` 且未 `--yes` 时 TTY 进向导、非 TTY 报错；无项目名参数时 TTY 直接进向导。
+- 测试：41 例全绿（新增 TUI 控件 15 例 + 向导 5 例，脚本化按键驱动）；PTY 实测（python pty 驱动真实终端）向导完整走通生成项目、Esc 取消正常、退出码 0/1 正确。
+- 坑：`Select` 的默认值参数必须写成 `initial!: Int64 = 0`（仓颉默认参数只能用于命名参数），调用处 `initial: x`；
+  `@Expect` 比较枚举不可用，测试里用 `sameAction(a, b)` 手动 match 比较。
+
+### 2026-12-29 create-cjxt-app 模块 M0（脚手架骨架）
+
+- 新增 workspace 成员 `create-cjxt-app/`（包 `ystyle::create_cjxt_app`，executable）。职责：生成 cjxt 项目。
+- 结构：`src/cli.cj`（`std.argopt` 解析 + 命令分派，`runCli` 便于单测）、`src/manifest.cj`（`template.toml` / `feature.toml` 用 tomlcj 解析）、`src/scaffold.cj`（`TemplateSource` 抽象：`EmbeddedSource` 用 `@EmbedDir` 内嵌、`DiskSource` 走磁盘；`buildPlan` 算文件计划、`writePlan` 落盘）、`src/main.cj`。
+- 模板：`templates/minimal`、`templates/web`（占位符 `{{projectName}}`/`{{packageName}}`/`{{cjxtVersion}}`；`// <cjxt:features>` 标记注入特性接入代码）。特性：`components`/`docker`/`ci`/`test`。
+- CLI：`create-cjxt-app <name> --template minimal --yes [--features ...] [--dry-run] [--force] [--cjxt-version] [--template-dir]`；`list-templates` / `list-features`。未指定 `--template` 且未 `--yes` 报错（M1 交互向导的占位）。
+- 安全：模板/特性路径经 `isSafeRelativePath`（拒绝绝对路径、`..`、`.` 段）；已存在文件不覆盖（`--force` 才覆盖）；非空目录默认拒绝。
+- 验证：模块 23 测全绿；生成 `minimal` / `web` 与全特性（components,docker,ci,test）项目均 `cjpm build` 通过，`test` 特性 `cjpm test` 通过。
+- 踩到的坑：
+  - `std.argopt` 的短选项按字母存进 `options`（键是 `"h"` 不是 `"help"`），只查长名会让 `-h`/`-V`/`-y`/`-t` 静默失效；
+  - `Directory.walk` **不递归**（只遍历一层），磁盘模板源要自己递归；
+  - `@EmbedDir` 内嵌的模板路径带 `templates/` 前缀，`EmbedFS.readDir(Path("templates"))` 返回全部嵌套文件；
+  - `Signal.update(fn: ...)` 的 `fn` 不是命名参数，调用写 `update({ v => v + 1 })`（README 的 `fn:` 写法已过时）；
+  - `Button`/`Link` 的 `onClick` 同时有 `(ActionContext) -> PatchResult` 与 `(ActionContext) -> Unit` 重载：带返回值 lambda 会 `ambiguous match`，用 Unit 返回或先标 `let h: ActionHandler = ...`；
+- 包 `organization = "ystyle"` 时源码必须写 `package ystyle::create_cjxt_app`，否则 cjpm 报包名不符。
 
 ### 2026-12-29 wasm island Phase 3 PoC（IslandNode + JS 壳宿主接入）
 

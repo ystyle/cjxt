@@ -195,7 +195,7 @@ Transfer 无 filterable、ColorPicker 无自由取色、Watermark 用 SVG 而非
 | `Mention` | 场景窄（富文本框里 @ 人），Chat 富文本落地后再做。 |
 | `TimeSelect` / `DateTimePicker` | `DatePicker`/`TimePicker` 已就绪，缺的是组合与时间轴扩展。 |
 | `TreeSelect` | `Select` + `Tree` 都已就绪，缺的是组合。 |
-| `SelectV2` / `TableV2` / `TreeV2` | EP 用虚拟滚动重写了这三者。cjxt 已有自研 `VirtualList`（`src/components/VirtualList.cj`），**应先评估「把 VirtualList 接进现有 Select/Table/Tree」是否够用**，够用则不该盲抄 EP 的重写版。AGENTS.md 亦记着「Table 待接入」。 |
+| `SelectV2` / `TableV2` / `TreeV2` | 已定方向（2026-12-29）：**虚拟滚动只做 V2 组件**，普通 `Select`/`Table`/`Tree`/`Transfer` 保持 EP 对齐、不加 `virtualScroll`。V2 复用 `VirtualListIsland` + island action/资产机制。`TreeV2`、`SelectV2`、`TableV2` 已实现（island 虚拟滚动）。 |
 | `InfiniteScroll` | 同上，先看 `VirtualList` 能否覆盖；EP 是指令式（`v-infinite-scroll`），cjxt 没有 v- 指令体系，需要新设计。 |
 
 ### 已在 cjxt 存在、但名字与 EP 不同的（不用补，避免重复实现）

@@ -21,6 +21,7 @@ let NAV_ITEMS: Array<(String, String)> = [
     ("/inputs", "Inputs"),
     ("/todo", "Todo"),
     ("/showcase", "组件库"),
+    ("/virtual-list-island", "虚拟列表"),
     ("/session", "用户会话"),
 ]
 
@@ -32,7 +33,11 @@ let NAV_ITEMS: Array<(String, String)> = [
 public func siteLayout(page: IComponent): IComponent {
     let kids = ArrayList<IComponent>()
     kids.add(siteHeader())
-    kids.add(div([page], attrs: Some(HashMap<String, String>([("class", cls("container"))]))))
+    // 组件库页面自带 1100px 的 .showcase-wrap；套在 640px 的 .container 里会被挤成窄条，
+    // 属性表 160+260px 的列直接溢出成竖排字。
+    let path = layoutPath()
+    let containerCls = if (path == "/showcase") { cls("container-wide") } else { cls("container") }
+    kids.add(div([page], attrs: Some(HashMap<String, String>([("class", containerCls)]))))
     div(kids.toArray())
 }
 

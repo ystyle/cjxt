@@ -57,6 +57,10 @@ public class App {
     var allowedOrigins = ArrayList<String>()
     var cssBlobs = HashMap<String, String>()
     var jsBlobs = HashMap<String, String>()
+    // 内置 island 资产：name → JS 适配器 / wasm 二进制；由组件库/应用通过 addIsland 注册。
+    var islandJS = HashMap<String, String>()
+    var islandWasm = HashMap<String, Array<UInt8>>()
+    var islandMjs = HashMap<String, String>()
     var staticRoutes = ArrayList<(String, String)>()
     // 服务端推送合并器：流式多 token 的 pushUpdate 合并为一次 flush（一个 sendPatch）
     var pushCoalescer = PushCoalescer()
@@ -135,6 +139,15 @@ public class App {
         this
     }
 
+    /// 注册内置 island 资产：`/_cjxt/islands/<name>.js` 与 `/_cjxt/islands/<name>.wasm`。
+    /// 组件库通过 `IslandNode(..., src: "/_cjxt/islands/<name>.js")` 引用，应用无需再配静态目录。
+    public func addIsland(name: String, js: String, wasm: Array<UInt8>, mjs!: String = ""): App {
+        this.islandJS[name] = js
+        this.islandWasm[name] = wasm
+        if (mjs != "") { this.islandMjs[name] = mjs }
+        this
+    }
+
     public func UseComponent(): App {
         this.addCSS(_componentCSS)
         this.addJS(_frontendJS)
@@ -142,6 +155,13 @@ public class App {
         this.addJS(_tooltipJS)
         this.addJS(_popoverJS)
         this.addJS(_popconfirmJS)
+        this
+    }
+
+    /// 注册内置 island 资产（虚拟列表等）与对应样式。使用 island 组件时与 UseComponent() 一起调用。
+    public func UseIslands(): App {
+        this.addCSS(_islandCSS)
+        this.addIsland("virtual-list", _vlistIslandJS, _vlistIslandWasm, mjs: _vlistIslandMjs)
         this
     }
 
@@ -396,6 +416,9 @@ public class App {
         if (this.jsBlobs.size > 0) {
             this.tangApp.get("${bp}/_cjxt/js/*", { ctx => this.serveEmbeddedJS(ctx) })
         }
+        if (this.islandJS.size > 0) {
+            this.tangApp.get("${bp}/_cjxt/islands/*", { ctx => this.serveEmbeddedIsland(ctx) })
+        }
     }
 
     /// 底层 tang 路由分发器（合并外部 server 用：distribute(path) → HttpRequestHandler）
@@ -573,7 +596,8 @@ public class App {
         if (this.config.csp != "") {
             return this.config.csp.replace("{nonce}", nonce)
         }
-        "default-src 'self'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        let wasm = if (this.islandJS.size > 0) { " 'wasm-unsafe-eval'" } else { "" }
+        "default-src 'self'; script-src 'self' 'nonce-${nonce}'${wasm}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
     }
 
     private func generatePageDocument(session: Session, nonce: String): String {
@@ -714,6 +738,44 @@ public class App {
             let hash = hashPart.replace(".js", "")
             match (this.jsBlobs.get(hash)) {
                 case Some(js) => ctx.contentType("application/javascript").writeString(js)
+                case None => ctx.writeStringWithCode(404u16, "Not found")
+            }
+        } else {
+            ctx.writeStringWithCode(404u16, "Not found")
+        }
+    }
+
+    private func serveEmbeddedIsland(ctx: TangHttpContext): Unit {
+        let requestPath = ctx.path()
+        let bp = this.config.basePath
+        let prefix = if (bp != "") { "${bp}/_cjxt/islands/" } else { "/_cjxt/islands/" }
+        if (!requestPath.startsWith(prefix)) {
+            ctx.writeStringWithCode(404u16, "Not found")
+            return
+        }
+        let rest = requestPath[prefix.size..requestPath.size]
+        if (rest.endsWith(".js")) {
+            let name = rest[0..rest.size - 3]
+            match (this.islandJS.get(name)) {
+                case Some(js) => ctx.contentType("application/javascript")
+                    .append("Cache-Control", "no-store, no-cache, must-revalidate")
+                    .writeString(js)
+                case None => ctx.writeStringWithCode(404u16, "Not found")
+            }
+        } else if (rest.endsWith(".wasm")) {
+            let name = rest[0..rest.size - 5]
+            match (this.islandWasm.get(name)) {
+                case Some(bytes) => ctx.contentType("application/wasm")
+                    .append("Cache-Control", "no-store, no-cache, must-revalidate")
+                    .write(bytes)
+                case None => ctx.writeStringWithCode(404u16, "Not found")
+            }
+        } else if (rest.endsWith(".mjs")) {
+            let name = rest[0..rest.size - 4]
+            match (this.islandMjs.get(name)) {
+                case Some(js) => ctx.contentType("application/javascript")
+                    .append("Cache-Control", "no-store, no-cache, must-revalidate")
+                    .writeString(js)
                 case None => ctx.writeStringWithCode(404u16, "Not found")
             }
         } else {

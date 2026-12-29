@@ -1,0 +1,5 @@
+name = "web"
+title = "Web 应用"
+description = "多页路由 + 状态 + 组件库 + CSS 模块"
+features = ["components", "auth", "upload", "docker", "ci", "test"]
+default_features = ["components"]

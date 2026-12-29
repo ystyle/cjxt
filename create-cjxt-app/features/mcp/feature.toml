@@ -1,0 +1,6 @@
+name = "mcp"
+title = "MCP 端点"
+description = "MCP 端点（/mcp）与现有 Web 服务同端口"
+templates = ["minimal", "web", "showcase"]
+deps = ["mcp = \"2.4.0\"", "jsonvalue = \"1.1.1\"", "tang = \"1.0.6\""]
+manual = ["在 src/main.cj 里把 App().serve() 换成同端口装配：SessionHttpServerTransport + McpServer + ComposeDistributor（mount /mcp、setFallback(uiApp.router())、先 uiApp.setupRoutes()），可参考 mcp 模板"]

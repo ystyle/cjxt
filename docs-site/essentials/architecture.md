@@ -85,3 +85,11 @@ routerPush(path) → 服务端创建新页面
 - **Element Plus 全局样式**：EP SCSS 编译后通过 `@EmbedString` 嵌入二进制，运行时由 `/_cjxt/css/{hash}.css` 提供服务
 - **前端 JS**：`CangjieUI` 客户端类使用 `@EmbedString` 嵌入二进制，运行时由 `/_cjxt/js/{hash}.js` 提供服务
 - 两个文件独立加载，互不影响
+
+## 前端组件两条路径
+
+- **JS 客户端组件**：`@ClientComponent` → `ClientComponentNode` → `window.__CJXT_COMPONENTS__`，适合轻量交互。
+- **wasm island**：`IslandNode` → `window.CJXT.registerIsland`（适配器 JS + wasm），适合本地状态/大数据虚拟滚动；`TreeV2` / `SelectV2` / `TableV2` 共用 `virtual-list` island。
+- 普通 `Select` / `Table` / `Tree` / `Transfer` 保持 Element Plus 对齐，不加 `virtualScroll`。
+
+详见 [前端组件：JS 客户端组件与 wasm island](/docs/basics/frontend-components)。

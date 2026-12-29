@@ -1,0 +1,6 @@
+name = "auth"
+title = "会话鉴权"
+description = "令牌校验钩子（.auth(...)），返回会话上下文"
+templates = ["minimal", "web"]
+wiring = [".auth({ t => validateToken(t) })"]
+manual = ["按需修改 src/auth.cj 的 validateToken：示例实现接受任意非空令牌，接入真实登录时替换为校验逻辑"]

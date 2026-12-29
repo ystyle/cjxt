@@ -3,7 +3,7 @@ package examples.showcase
 
 import cjxt.*
 import cjxt.components.*
-import std.collection.HashMap
+import std.collection.{HashMap, ArrayList}
 
 public func demoInput(st: ShowcaseState): Array<IComponent> {
     [
@@ -324,5 +324,58 @@ public func propsForm(): IComponent {
         propRow("FormItem.label", "String", "表单项标签文本"),
         propRow("FormItem.required", "false", "是否必填"),
         propRow("FormItem.error", "String", "错误提示文本"),
+    ])
+}
+
+// SelectV2 演示：1000 项，验证下拉只渲染窗口行。
+func manySelectV2Options(): ArrayList<SelectV2Option> {
+    let out = ArrayList<SelectV2Option>()
+    for (i in 0..1000) {
+        out.add(SelectV2Option("v${i}", "选项 ${i}", disabled: i == 7))
+    }
+    out
+}
+
+public func demoSelectV2(st: ShowcaseState): Array<IComponent> {
+    [
+        demoSection("基础（1000 项，island 本地滚动）", [
+            SelectV2(manySelectV2Options())
+                .bind(st.selectV2Value)
+                .bindOpen(st.selectV2Open)
+                .placeholder("请选择")
+                .clearable()
+                .height(274)
+                .itemHeight(34),
+            div([text("当前选中：${st.selectV2Value.get()}")], attrs: Some(HashMap<String, String>([("class", cls("row"))]))),
+        ]),
+        demoSection("多选 + 过滤（1000 项）", [
+            SelectV2(manySelectV2Options())
+                .multiple()
+                .filterable()
+                .bindMulti(st.selectV2Multi)
+                .bindOpen(st.selectV2OpenMulti)
+                .bindFilter(st.selectV2Filter)
+                .placeholder("搜索或选择")
+                .clearable()
+                .height(274)
+                .itemHeight(34),
+            div([text("已选数量：${st.selectV2Multi.get().size}")], attrs: Some(HashMap<String, String>([("class", cls("row"))]))),
+        ]),
+    ]
+}
+
+public func propsSelectV2(): IComponent {
+    div([
+        propRow("SelectV2Option(value, label, disabled)", "String·String·Bool", "选项数据"),
+        propRow("SelectV2(options)", "ArrayList<SelectV2Option>", "选项列表"),
+        propRow("bind(signal)", "Signal<String>", "单选值"),
+        propRow("bindMulti(signal)", "Signal<ArrayList<String>>", "多选值"),
+        propRow("bindOpen(signal)", "Signal<Bool>", "展开态外置"),
+        propRow("bindFilter(signal)", "Signal<String>", "过滤文本外置"),
+        propRow("placeholder", "String", "占位文本"),
+        propRow("multiple / filterable / clearable / disabled", "Bool（方法）", "多选 / 过滤 / 可清除 / 禁用"),
+        propRow("height(px) / itemHeight(px)", "Int64（默认 274 / 34）", "下拉高度 / 行高"),
+        propRow("onChange", "ActionHandler", "选中回调"),
+        propRow("依赖", "App.UseIslands()", "启用 island 虚拟滚动必须注册内置资产"),
     ])
 }

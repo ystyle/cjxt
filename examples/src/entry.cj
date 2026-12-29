@@ -13,6 +13,7 @@ main() {
         // HTTP 与 file:// 两种承载都自动成立，不需要 cssBundle/serveStatic。
         .configure(AppConfig())
         .UseComponent()
+        .UseIslands()
         .addCSS(siteCss())
         // 演示站允许匿名上传（authorize 默认拒绝，这里显式放开）；
         // 上传目录每 5 分钟清一次，避免演示实例被当图床用（见 startUploadCleanup）
@@ -21,6 +22,7 @@ main() {
         .state<InputsState>({ => InputsState() })
         .state<TodoState>({ => TodoState() })
         .state<ShowcaseState>({ => ShowcaseState() })
+        .state<VirtualListDemoState>({ => VirtualListDemoState() })
         // 用户会话示例（/session）：令牌校验钩子 + 会话级状态
         .state<SessionDemoState>({ => SessionDemoState() })
         // 会话上下文视图：默认实现是 SessionContextState；这里换成应用自己的实现

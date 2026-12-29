@@ -1,0 +1,5 @@
+name = "components"
+title = "组件库"
+description = "UseComponent()：内联 Element Plus 组件样式"
+templates = ["minimal", "web"]
+wiring = [".UseComponent()"]

@@ -181,3 +181,11 @@ CJXT.registerComponent('MyComponent', class {
 ### 构建时同步 JS 文件
 
 `@EmbedString` 按包根目录解析路径（通过编译器 `-p` 参数定位），编译时自动找到 `public/js/components/` 下的文件，无需手动同步到 `examples/`。
+
+## 与 wasm island 共存
+
+JS 客户端组件适合轻量 DOM 交互；需要本地状态或大数据虚拟滚动时使用 wasm island（`IslandNode` + `window.CJXT.registerIsland`）。两者共存并共用 VNode / Signal / action / patch。
+
+详见 [JS 客户端组件与 wasm island](/docs/basics/frontend-components)。
+
+上手步骤见 [教程：写一个 JS 客户端组件](/docs/basics/client-component-tutorial)。

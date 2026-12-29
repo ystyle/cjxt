@@ -1,0 +1,37 @@
+/* cjxt 内置 island 虚拟列表样式（UseIslands() 引入）。 */
+.cjxt-vlist { position: relative; overflow-y: auto; box-sizing: border-box; border: 1px solid var(--el-border-color, #dcdfe6); border-radius: 4px; background: var(--el-bg-color, #fff); color: var(--el-text-color-regular, #606266); font-size: 14px; outline: none; }
+.cjxt-vlist:focus { border-color: var(--el-color-primary, #409eff); }
+.cjxt-vlist-spacer { flex: 0 0 auto; }
+.cjxt-vlist-row { box-sizing: border-box; display: flex; align-items: center; padding: 0 10px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cjxt-vlist-toggle { flex: 0 0 auto; width: 14px; text-align: center; cursor: pointer; user-select: none; }
+.cjxt-vlist-label { overflow: hidden; text-overflow: ellipsis; }
+.cjxt-vlist-row:hover { background: var(--el-fill-color-light, #f5f7fa); }
+.cjxt-vlist-row.is-selected { background: var(--el-color-primary-light-9, #ecf5ff); color: var(--el-color-primary, #409eff); }
+.cjxt-vlist-row.is-disabled { color: var(--el-text-color-disabled, #c0c4cc); cursor: not-allowed; }
+.cjxt-vlist-secondary { margin-left: 8px; font-size: 12px; color: var(--el-text-color-secondary, #909399); overflow: hidden; text-overflow: ellipsis; }
+
+/* TreeV2：EP tree-v2 风格（无边框、透明底、行 hover/选中） */
+.el-tree-v2 .cjxt-vlist { border: none; background: transparent; border-radius: 0; color: var(--el-tree-text-color, #606266); }
+.el-tree-v2 .cjxt-vlist:focus { border: none; }
+.el-tree-v2 .cjxt-vlist-row { padding-right: 10px; }
+.el-tree-v2 .cjxt-vlist-row:hover { background: var(--el-tree-node-hover-bg-color, #f5f7fa); }
+.el-tree-v2 .cjxt-vlist-row.is-selected { background: var(--el-color-primary-light-9, #ecf5ff); color: var(--el-color-primary, #409eff); }
+
+/* SelectV2：下拉面板里的 island 列表按 EP select-dropdown 风格 */
+.el-select-v2 .cjxt-vlist { border: none; background: transparent; border-radius: 0; }
+.el-select-v2 .cjxt-vlist:focus { border: none; }
+.el-select-v2 .cjxt-vlist-row { font-size: 14px; padding-right: 20px; }
+.el-select-v2 .cjxt-vlist-row:hover { background: var(--el-fill-color-light, #f5f7fa); }
+.el-select-v2 .cjxt-vlist-row.is-selected { color: var(--el-color-primary, #409eff); font-weight: 700; }
+
+/* TableV2：表头 + island 虚拟行 */
+.el-table-v2 { background: #fff; color: var(--el-table-text-color, #606266); font-size: 14px; }
+.el-table-v2--border { border: 1px solid var(--el-border-color-lighter, #ebeef5); border-radius: 4px; overflow: hidden; }
+.el-table-v2__header-row { display: flex; align-items: center; box-sizing: border-box; background: var(--el-table-header-bg-color, #fafafa); border-bottom: 1px solid var(--el-border-color-lighter, #ebeef5); color: var(--el-table-header-text-color, #909399); font-weight: 600; }
+.el-table-v2__header-cell { box-sizing: border-box; padding: 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.el-table-v2 .cjxt-vlist { border: none; background: transparent; border-radius: 0; }
+.el-table-v2 .cjxt-vlist:focus { border: none; }
+.el-table-v2 .cjxt-vlist-row { padding-right: 0; border-bottom: 1px solid var(--el-border-color-lighter, #ebeef5); color: var(--el-table-text-color, #606266); }
+.el-table-v2 .cjxt-vlist-row:hover { background: var(--el-table-row-hover-bg-color, #f5f7fa); }
+.el-table-v2 .cjxt-vlist-row.is-striped { background: var(--el-fill-color-lighter, #fafafa); }
+.el-table-v2__empty { padding: 40px; text-align: center; color: var(--el-text-color-secondary, #909399); }

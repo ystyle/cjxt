@@ -1,0 +1,17 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # 安装仓颉工具链后执行（按所用 SDK 版本调整）
+      - name: Build
+        run: cjpm build
+      - name: Test
+        run: cjpm test

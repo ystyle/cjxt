@@ -1,0 +1,4 @@
+name = "ci"
+title = "CI"
+description = "GitHub Actions：构建与测试"
+templates = ["minimal", "web"]

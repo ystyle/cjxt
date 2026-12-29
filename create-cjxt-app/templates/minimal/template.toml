@@ -1,0 +1,5 @@
+name = "minimal"
+title = "最小 Web 应用"
+description = "单页 Counter，核心 DSL，最少依赖"
+features = ["components", "auth", "upload", "docker", "ci", "test"]
+default_features = ["components"]

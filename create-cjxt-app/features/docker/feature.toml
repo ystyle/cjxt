@@ -1,0 +1,4 @@
+name = "docker"
+title = "Docker"
+description = "Dockerfile 与 .dockerignore（宿主静态编译后打包）"
+templates = ["minimal", "web"]

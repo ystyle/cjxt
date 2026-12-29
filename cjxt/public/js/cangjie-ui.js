@@ -669,6 +669,10 @@ class CangjieUI {
             const name = rawType.slice(7);
             return el.__cjxtIslandName === name && (el.__cjxtIslandId || '') === (node.id || '');
         }
+        // 普通 VNode 不能复用 island / client 组件的包装元素：
+        // 否则切换组件时会把岛容器改造成普通 div（data-cjxt-island 属性还在、
+        // 但岛实例丢失/内容错乱），后续同路径岛也可能被旧 DOM 劫持。
+        if (el.__cjxtIslandName || el.__cjxtIslandState || el.__cjxtCompName) return false;
         return el.nodeType === 1 && el.tagName === type.toUpperCase();
     }
 
@@ -1345,13 +1349,30 @@ class CangjieUI {
         this._islandRegistry.set(name, loader);
     }
 
-    makeIslandBridge(name, id) {
+    makeIslandBridge(st) {
+        const name = st.name;
+        const id = st.id;
         const owner = new Set();
         return {
             name,
             instanceId: id,
             sessionId: this.sessionId,
             call: (method, args, opts) => this.call(method, args, Object.assign({}, opts || {}, { owner })),
+            // island → 服务端 action：逻辑名在服务端 expandTree 已映射为稳定 handler id。
+            action: (actionName, params) => {
+                const handlerId = st.actions && st.actions[actionName];
+                if (!handlerId) {
+                    console.warn('[cjxt island] unknown action:', name, actionName);
+                    return false;
+                }
+                // 服务端 action params 是 HashMap<String,String>：统一转字符串
+                const out = {};
+                for (const k of Object.keys(params || {})) {
+                    const v = params[k];
+                    out[k] = (v !== null && typeof v === 'object') ? JSON.stringify(v) : String(v === undefined || v === null ? '' : v);
+                }
+                return this.send({ type: 'action', name: handlerId, params: out, sessionId: this.sessionId });
+            },
             cancelPending: () => {
                 for (const callId of Array.from(owner)) this.cancelCall(callId);
             },
@@ -1426,6 +1447,7 @@ class CangjieUI {
             mountEl,
             instance: null,
             bridge: null,
+            actions: node.actions || {},
             mounted: false,
             disposed: false,
         };
@@ -1448,7 +1470,7 @@ class CangjieUI {
             }
             if (st.disposed || el.__cjxtIslandState !== st || !el.isConnected) return;
             try {
-                const bridge = this.makeIslandBridge(st.name, st.id);
+                const bridge = this.makeIslandBridge(st);
                 st.bridge = bridge;
                 const instance = await mountFn(st.mountEl, st.props, bridge);
                 if (st.disposed || el.__cjxtIslandState !== st || !el.isConnected) {
@@ -1495,6 +1517,7 @@ class CangjieUI {
         if (!st) return;
         st.node = node;
         st.props = node.props || {};
+        st.actions = node.actions || {};
         if (node.ref) el.setAttribute('data-ref', node.ref); else el.removeAttribute('data-ref');
         if (!st.mounted && node.fallback) {
             // fallback 是服务端渲染的占位/错误回退，补丁到达时同步更新

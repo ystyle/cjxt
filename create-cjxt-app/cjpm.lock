@@ -1,0 +1,6 @@
+version = 0
+
+[requires]
+  tomlcj = {version = "1.0.1"}
+  embed = {version = "1.0.8"}
+  cjpminfo = {version = "1.2.1"}
