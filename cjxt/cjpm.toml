@@ -13,7 +13,7 @@ link-option = ""
 # 少了 include，整棵工作树都会进制品（docs-site/ 整个站点 + examples/ + docs/ + AGENTS.md）。
 # 两个模式都用锚定写法（前导 /）：未锚定模式的含义是"任意层级同名" —— include 未锚定会把
 # examples/src、tests/src 一并打进制品，exclude 未锚定则可能连 src/ 下的同名目录一起挡掉。
-include = ["/src", "/public/css/element-plus.css", "/public/js/*", "/LICENSE"]
+include = ["/src", "/public/css/element-plus.css", "/public/css/cjxt-island.css", "/public/js/*", "/public/islands/*", "/LICENSE"]
 exclude = ["/scripts", "/examples", "/docs", "/docs-site", "/tests", "*.macrocall"]
 license = ["MIT"]
 authors = ["ystyle"]

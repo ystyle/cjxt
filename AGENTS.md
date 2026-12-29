@@ -208,6 +208,12 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 
 ## 代码总结
 
+### 2026-12-30 terminal 独立库与 cjxt 1.7.0
+
+- 终端核心拆为独立库 `ystyle::terminal` 0.1.0（新仓 `atomgit.com/ystyle/terminal`）；`xisp_terminal` 改为只 `public import ystyle::terminal.*` 的薄封装（xisp 本地分支，未发版）。
+- `create-cjxt-app` 改用 `ystyle::terminal` 0.1.0；cjxt workspace 推进 1.7.0，`create_cjxt_app` 排除在 cjxt 产品发布之外（独立 0.1.0）。
+- 坑：`cjpm bundle` 会过滤含 NUL 的二进制文件，`.wasm` 不会进 `.cjp` 制品 → island wasm 以 base64 文本 `public/islands/virtual-list.wasm.b64` 入库，`frontend.cj` 用 `fromBase64String` 解码，include 必须含 `/public/islands/*`；发布前必须解包检查资产。
+
 ### 2026-12-29 M4：旧 VirtualList 收口与前端组件文档
 
 - 旧泛型 `VirtualList<T>` 保留服务端窗口模式（不迁移、不删 API）；空白帧受服务端往返限制，大列表推荐 V2/island。

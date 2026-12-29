@@ -1,3 +1,4 @@
 *.cjo
 *.d.mts
 *.wasm-js-exports
+*.wasm
