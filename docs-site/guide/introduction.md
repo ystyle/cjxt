@@ -39,4 +39,4 @@ Signal 提供自动依赖追踪，组件只重渲变化的部分。不需要 Vir
 - 了解 Element Plus 的基本组件概念
 - 不要求前端框架经验
 
-准备好开始了吗？查看[快速开始](/guide/quick-start)。
+准备好开始了吗？查看[快速开始](/docs/quick-start)。

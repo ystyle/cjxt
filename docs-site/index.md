@@ -8,7 +8,7 @@ hero:
   actions:
     - theme: brand
       text: 快速开始
-      link: /guide/quick-start
+      link: /docs/quick-start
     - theme: alt
       text: 介绍
       link: /guide/introduction
