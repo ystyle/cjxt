@@ -216,13 +216,21 @@ let orders = ordersApi.search("牛奶", 1)
 - `cjxt_shared` 以 `--target=wasm32-js --output-type=dylib -O2` 编译通过
 - 实测 `-O2` 下 String `@JSExport` 可被 Node 调用
 
-### 阶段 1：最小 Island 运行时 PoC
+### 阶段 1：最小 Island 运行时 PoC（已完成，2026-12-29）
 
-- 选一个最小组件（拖拽窗口或本地计数器/列表）
-- 建立共享 wasm runtime 加载器 + DOM 薄桥 + mount/update/unmount
-- 验证 cjxt_shared 的 Signal/Computed 在 wasm 运行时可用（不仅是编译通过）
-- 记录 wasm/gzip 体积、启动时间、交互延迟
-- **闸门**：若体积/性能明显劣于 JS 方案，停止产品化，只保留实验结论
+- 代码：`spike/wasm-island-poc/`（独立实验目录，不进入 cjxt 工作区构建/发布链）
+- 选型：本地 Counter island（非拖拽窗口），验证本地交互最小闭环
+- 已验证：
+  - cjxt_shared 的 `Signal` / `Effect` 在 wasm32-js 运行时可用（Effect 订阅 Signal 更新 DOM）
+  - typed DOM 绑定：`Element` / `Document` / `Option<Element>`，直接读写 DOM
+  - JS host 事件桥：`hostListen(el, event, handlerId)` → wasm 导出 `islandOnEvent`；不跨 FFI 传闭包
+  - 生命周期：`islandInit` / `islandUpdate`（props 数字）/ `islandDestroy`；销毁后 reload 可重新挂载
+  - Node 运行时探测：`Signal` + `Computed` 在 wasm 中正确计算；浏览器实测 `+1`、`islandUpdate(count=10)`、destroy/reload 全部通过
+- 体积（2026-12-29，cjcj 0.0.8，`-O2`，静态链接 cjxt_shared + stdx）：
+  - `poc.wasm` 1,617,678 B / gzip 466,590 B / brotli 342,102 B
+  - `poc.mjs` 53,160 B / gzip 14,344 B
+  - 注意：该数值包含 cjxt_shared 全量与 stdx JSON 链，不能与旧 v0.0.7 的 103KB gzip（仅最小 Counter）直接对比；阶段 2/3 要把体积预算单独设为闸门
+- **闸门结论**：运行时闭环已证明；体积仍明显高于现有 JS 客户端（~30KB gzip），暂不产品化，继续做 Phase 2/星链试点再评估
 
 ### 阶段 2：WS `call` + `@ClientCallable` PoC
 
@@ -252,7 +260,7 @@ let orders = ordersApi.search("牛奶", 1)
 
 ## 10. 风险与开放问题
 
-- **体积**：wasm 仍可能明显大于现有 JS（旧 spike 约 103KB gzip，JS 约 30KB）；必须设体积预算，不能默认为所有页面加载
+- **体积**：wasm 仍明显大于现有 JS（Phase 1 PoC 约 466KB gzip，含 cjxt_shared + stdx；旧 v0.0.7 最小 Counter 约 103KB gzip；JS 约 30KB）；必须设体积预算，不能默认为所有页面加载
 - **运行时不完整**：`std.reflect` 仍缺失；`std.sync`/ThreadLocal/多线程在 wasm32-js 下的行为需运行时验证
 - **DOM 桥开销**：跨界调用/事件很多时可能抵消 wasm 收益；需批量 API、rAF 节流和性能测试
 - **双实现漂移**：island 与 JS/服务端组件要有明确边界和测试，不同时维护两套渲染器

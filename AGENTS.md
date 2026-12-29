@@ -200,6 +200,13 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 
 ## 代码总结
 
+### 2026-12-29 wasm island Phase 1 PoC
+
+- 新增独立实验目录 `spike/wasm-island-poc/`（不进入 workspace 构建）；用 cjcj 0.0.8 + stdx 编译 cjxt_shared staticlib 与 Counter island。
+- 验证：cjxt_shared `Signal`/`Effect` 在 wasm32-js 运行；typed `Element`/`Document` + `Option<Element>` DOM 读写；`hostListen` handlerId 事件桥（不跨 FFI 传闭包）；`islandInit/islandUpdate/islandDestroy` 生命周期。agent-browser 实测 `+1`、props update、destroy/reload 全通过。
+- 体积：`poc.wasm` 1.62MB raw / 466.6KB gzip / 342KB brotli；`poc.mjs` 53KB / 14.3KB gzip（含 cjxt_shared 全量 + stdx JSON 链，不能与旧 103KB 最小 spike 直接比）。仍高于现有 JS 客户端，不产品化。
+- 关键实现：cjxt_shared 必须用 `--output-type=staticlib` 编译，island 侧显式链接 `stdx.encoding.json.stream`、`stdx.encoding.json`、`stdx.serialization.serialization`；cjcj 0.0.8 函数类型参数仍不能跨 FFI，事件用导出的 `islandOnEvent` + handler 表。
+
 ### 2026-12-29 cjcj 0.0.8 与 cjxt_shared wasm 编译验证
 
 - cjcj **v0.0.8** 已发布；#956（-O2 丢 String @JSExport）、#957（foreign interface 参数）、#958（async String）、#959（String 参数 + Option<foreign class> 返回）均标记已修复。实测 `-O2` 导出 `String` 的 `@JSExport` 可编译并在 Node 运行返回正确结果。
