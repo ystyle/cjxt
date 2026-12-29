@@ -162,19 +162,23 @@ let orders = ordersApi.search("牛奶", 1)
 
 ### 6.1 加载与生命周期
 
-- 一个共享 wasm runtime 模块按需加载，多个 island 实例复用，避免每组件重复下载
+- wasm 模块按需加载；v1 可先每个 island 实例化一个模块实例（模块编译结果缓存），后续再优化为共享 runtime；导出接口带 `instanceId` 以兼容两种方案
 - 生命周期：`mount(container, props, bridge)` → `update(props)` → `unmount()`
 - 同一 island 实例以服务端生成的 instance id 标识；props 更新/父树替换时能正确定位与销毁
 - 加载期间显示占位；加载失败或浏览器不支持时回退到服务端渲染/JS fallback
 - wasm 模块和 JS loader 带内容 hash，便于缓存失效
 
-### 6.2 DOM 桥原则
+### 6.2 DOM / Host 桥（详细设计见独立文档）
 
-- 只暴露必要 API：创建/设置文本/属性/样式、事件监听、尺寸/焦点/滚动读取、rAF/定时器、事件拦截
-- 批量/合并调用，避免每个字段一次跨界；高频交互在 island 内或 JS 桥内按 rAF 节流
-- island 拥有自己的容器内部 DOM；外部只能通过 props/事件交互
-- 可复用现有 CSS 类与主题变量，不引入 CSS-in-JS
-- 需要宿主能力（文件/剪贴板/通知等）时通过现有 HostBridge/宿主桥，不直接访问危险 API
+具体接口、事件流、WS 调用桥和生命周期见 **[wasm DOM / Host 桥设计](wasm-dom-bridge-design.md)**。要点：
+
+- **不能复用 web-sys / wasm-bindgen**（Rust ABI 不同），只借鉴其 typed 绑定思路；
+- 仓颉侧 `cjxt_dom` 用 cjcj `@JS[global] foreign class` 手写最小 DOM 子集（Element/Document/Canvas 等），直接操作 DOM，不把每次 DOM 读写 JSON 化；
+- JS 侧 `island-host.js` 负责 wasm 加载、生命周期、事件监听、rAF/timer、WS `call/result` 转发和资源清理；
+- cjcj 0.0.8 仍不支持函数类型参数跨 FFI：事件通过 handler id 表 + JS 桥调用导出函数 `islandOnEvent`；不传闭包；
+- WS 只在 JS 壳：wasm 调 `hostCall(instanceId, requestId, method, argsJson)`，JS 发送 `call` 帧，结果再调用 wasm 导出 `islandOnCallResult`；
+- v1 每 island 一个 wasm 模块实例（编译缓存），接口统一带 `instanceId`，后续可切共享 runtime；
+- island 拥有容器内部 DOM，服务端只通过 props/生命周期交互；高频事件按 rAF 合并，只有语义提交点过 WS
 
 ### 6.3 与 cjxt_shared 的关系
 
