@@ -1,0 +1,273 @@
+# cjxt wasm island 演进计划
+
+> 状态：计划草案（2026-12-29）
+> 方向：服务端驱动 + WS 主通道 + wasm 增强组件；不走 Leptos 式全客户端 hydration/SPA。
+> 关联：[v1 设计](v1-design.md)、[宿主桥与共享层](host-bridge-design.md)、[Signal 属性设计](signal-api-design.md)、[客户端组件设计](plans/2026-06-26-client-component-design.md)
+
+## 1. 背景
+
+cjxt 当前主线是：服务端渲染组件树 + WebSocket patch/action；客户端是轻量 JS 渲染器；客户端组件（Tooltip/Popover/Popconfirm）走 `ClientComponentNode`，行为由 JS 注册。
+
+问题是复杂的客户端交互仍然很弱：星链（atelier-starline）这类桌面式 UI 需要窗口拖拽、缩放、z-order、焦点管理、文件面板、复杂表格、富文本/画布等本地高频状态，JS 客户端组件逐项补成本高、体验和复用都受限。
+
+cjcj v0.0.8（2026-12-28）修复了此前的四个阻断缺陷（#956/#957/#958/#959），并且 `cjxt_shared` 已用 `wasm32-js -O2` 编译通过，说明可以用仓颉写**客户端组件本地逻辑**。但 `wasm32-js` 仍没有 `std.reflect`，cjxt 已把共享层去除 reflect 依赖。
+
+本文规划的是：**用 wasm 做 island（局部客户端运行时），继续保留 WS 服务端驱动；并在 WS 上增加类型化/自动化的服务端方法调用。**
+
+## 2. 目标与非目标
+
+### 目标
+
+- 让需要本地高频交互的组件用仓颉 + wasm 实现，补齐 JS 客户端组件能力
+- 保留服务端权威状态、服务端鉴权、页面树/补丁/action 现有模型
+- 保留 WS 作为唯一客户端连接：补丁、推送、action、上传、岛调用都走同一连接
+- 提供自动调用服务端方法的开发体验：编译期生成类型化客户端 stub，不依赖运行时反射
+- 以星链为第一个真实试点，验证性能、体积、开发体验后再决定产品化范围
+
+### 非目标
+
+- 不做 Leptos 式整页客户端响应式/hydration/SPA
+- 不把整个页面树搬进 wasm，不做 wasm 全量渲染器
+- 不替换 WS 为 HTTP JSON-RPC/REST
+- 不要求所有组件 wasm 化；Button/Input 等简单组件继续服务端渲染/JS
+- 不让 cjxt 主包、主构建链、发版流程强依赖 cjcj
+- 不在 v1 阶段把 wasm 放进默认发布链
+
+## 3. 架构
+
+```text
+服务端 cjxt（官方 Cangjie 工具链）
+  页面树 / 业务状态 / 鉴权 / 路由 / patch / action / call 分发
+        ▲
+        │ WebSocket（补丁 + action + call/result + 推送）
+        ▼
+JS 客户端壳（小、稳定）
+  WS 连接/重连、patch reconcile、事件委托、portal、refs、Island 宿主加载器
+        │
+        ├─ Server-rendered 组件：服务端 VNode + 现有 JS 行为
+        ├─ JS-enhanced 组件：现有 ClientComponentNode
+        └─ Wasm Island：本地状态机 / 本地 DOM / 高频交互
+             通过 JS 薄桥访问 DOM，通过 WS 的 call/action 回服务端
+```
+
+### 3.1 三种组件模式
+
+| 模式 | 例子 | 渲染归属 | 状态归属 |
+|---|---|---|---|
+| Server-rendered | Button、Text、表单基础控件 | 服务端 VNode | 服务端 |
+| JS-enhanced | Tooltip、Popover、简单下拉 | 服务端 VNode + JS 行为 | 服务端 |
+| Wasm Island | 桌面窗口、复杂表格、富文本、画布、文件面板、图表 | island 自己拥有容器内部 DOM | 本地临时 UI 状态；业务数据在服务端 |
+
+Wasm Island 建议作为**不透明子树**：
+
+- 服务端渲染 island 占位节点（含 island 名称、实例 id、props）
+- 客户端加载 wasm 后接管容器内部 DOM；服务端不再对 island 内部节点打 VNode 补丁
+- 服务端更新通过 props 下发；island 卸载/替换由父树 patch 触发清理
+- 父级布局、路由、权限、兄弟组件仍由服务端树管理
+
+这样可以避免“服务端 VNode 树 vs wasm 自己 DOM”两套渲染互相覆盖；也保留 island 内部直接操作 DOM 的性能优势。
+
+### 3.2 状态边界
+
+- 服务端是权威：业务数据、权限、持久化、跨用户一致性
+- wasm 只持有临时 UI 状态：拖拽中的位置、焦点、z-order、滚动、编辑器未提交缓冲、画布临时视图
+- 高频本地事件（pointermove、滚动、输入法组合、拖拽）不逐次过 WS
+- 只在语义提交点发 action/call：开始/结束拖拽、提交搜索、保存编辑、选择变化等
+- 需要更新权威数据时，island 调用服务端方法；服务端通过标准 patch/push 更新页面
+
+## 4. WS 协议扩展
+
+### 4.1 继续保留的现有帧
+
+- `connected` / `error` / `patch` / `push` / `fullTree` / `title` / `deny` / `auth`
+- 入站 `action` / `bind` / `navigate` / 上传 / DOM 命令等保持现有语义
+
+### 4.2 新增 `call` / `result`（服务端方法调用）
+
+客户端 → 服务端：
+
+```json
+{"type":"call","id":42,"method":"orders.search","args":["牛奶",1]}
+```
+
+服务端 → 客户端：
+
+```json
+{"type":"result","id":42,"ok":true,"value":[...]}
+```
+
+错误：
+
+```json
+{"type":"result","id":42,"ok":false,"error":{"code":"forbidden","message":"..."}}
+```
+
+可选：
+
+- `cancel`：客户端 → 服务端 `{"type":"cancel","id":42}`，支持长任务取消
+- `stream`：流式返回 `{"type":"stream","id":42,"value":...}`，最后以 `result` 结束
+- `connected` 的 capabilities 声明（如 `call-v1` / `island-v1`），老客户端忽略未知字段即可
+
+原则：
+
+- `id` 在会话内唯一，支持并发/乱序结果；超时和取消由客户端发起
+- `call` 的鉴权、守卫、session context 复用当前 WS 会话；服务端必须重新校验，不信任客户端
+- `call` 的结果只返回数据；权威页面更新仍走已有 patch/push，避免两个更新路径
+- 连接断开时未完成的 call 返回 `connection_lost`；只有幂等方法才允许自动重试
+- 与现有 `action` 并存：`action` 是“元素事件 → 已注册 handler”，`call` 是“岛/客户端 → 具名服务端方法”
+
+## 5. 自动调用服务端方法
+
+### 5.1 服务端声明
+
+```cangjie
+@ClientCallable("orders.search")
+public func searchOrders(ctx: ActionContext, keyword: String, page: Int64): ArrayList<Order> {
+    // 可以读会话、鉴权、查询存储；失败时抛异常或返回错误
+    ...
+}
+```
+
+约束：
+
+- 只暴露显式标注的 `@ClientCallable` 方法；不自动导出所有 public
+- 方法名/命名空间显式声明，服务端注册表校验重名
+- `ActionContext` 由服务端注入，不由客户端传
+- 参数/返回值必须有稳定的 JSON 编解码；不支持传递任意闭包/句柄
+- 权限校验在方法内或统一 guard 中做；和现有 action 一样禁止只靠 UI 隐藏
+
+### 5.2 编译期生成
+
+不依赖运行时 reflect：
+
+- 服务端宏生成方法注册表（方法名 → 参数解码 + 调用闭包 + 结果编码）
+- 客户端构建生成 wasm 侧类型化 stub：`orders.search(keyword, page) -> Future<ArrayList<Order>>`
+- 同时产出 API 版本/hash 清单；连接握手或首次调用时校验，版本不一致给出明确错误
+
+目标调用体验：
+
+```cangjie
+let orders = ordersApi.search("牛奶", 1)
+```
+
+不需要手写 handler id、隐藏 input 或手拼 JSON；但底层仍是 WS 的 `call` 帧。
+
+### 5.3 与 action 的关系
+
+- 服务端渲染组件的点击/输入事件：继续走 `action`，保持现状
+- 岛内部事件：本地处理；需要服务端能力时走 `call`
+- 服务端返回 patch：继续按现有链路推送到 JS 壳；island 通过 props 更新
+
+## 6. Island 运行时与 DOM 桥
+
+### 6.1 加载与生命周期
+
+- 一个共享 wasm runtime 模块按需加载，多个 island 实例复用，避免每组件重复下载
+- 生命周期：`mount(container, props, bridge)` → `update(props)` → `unmount()`
+- 同一 island 实例以服务端生成的 instance id 标识；props 更新/父树替换时能正确定位与销毁
+- 加载期间显示占位；加载失败或浏览器不支持时回退到服务端渲染/JS fallback
+- wasm 模块和 JS loader 带内容 hash，便于缓存失效
+
+### 6.2 DOM 桥原则
+
+- 只暴露必要 API：创建/设置文本/属性/样式、事件监听、尺寸/焦点/滚动读取、rAF/定时器、事件拦截
+- 批量/合并调用，避免每个字段一次跨界；高频交互在 island 内或 JS 桥内按 rAF 节流
+- island 拥有自己的容器内部 DOM；外部只能通过 props/事件交互
+- 可复用现有 CSS 类与主题变量，不引入 CSS-in-JS
+- 需要宿主能力（文件/剪贴板/通知等）时通过现有 HostBridge/宿主桥，不直接访问危险 API
+
+### 6.3 与 cjxt_shared 的关系
+
+- 本地响应式状态可复用 `Signal`/`Computed`/`Effect` 等共享模型，但需先跑运行时验证
+- wasm 仍无 `std.reflect`；共享层不得重新引入 reflect、fs、net、tang 依赖
+- `cjxt_shared` 是服务端/JS/island 的共同模型层；`cjxt.host` 仍是服务端宿主实现
+
+## 7. 构建与发布边界
+
+- cjxt 主包构建、测试、发版：官方 Cangjie 工具链，不受影响
+- cjcj 仅作为 island 的可选工具链；版本固定并在文档记录（当前验证版本 0.0.8）
+- island 运行时/WASM 产物单独打包、独立版本（候选包名 `cjxt_island` 或独立工具包），不混入 `cjxt` 主包依赖
+- 打包内容：wasm、mjs 适配器、loader、API manifest、LICENSE；避免把源码/文档/测试打进运行时
+- CI 分两条：主线官方工具链；可选 cjcj island 构建（不强阻塞主线）
+- 用户不启用 island 时不安装 cjcj、不下载 wasm
+
+## 8. 星链试点（第一个真实场景）
+
+候选首个 island：**桌面窗口**（拖拽、缩放、z-order、最小化/关闭），或聊天输入/文件面板。
+
+验收点：
+
+- 拖拽/缩放/焦点切换期间零 WS 往返，本地帧率稳定
+- 仅在开始/结束、布局提交、持久化时发 call/action
+- 服务端能通过 props 恢复窗口状态；权限/可见性仍由服务端控制
+- 刷新/重连后布局本地缓存与服务端状态一致
+- 体积（wasm gzip）、首屏启动、内存占用有实测数据
+- 打包后能在星链实际页面以 opt-in 方式启用
+
+## 9. 阶段计划
+
+### 阶段 0：前置验证（已完成，2026-12-29）
+
+- cjcj 0.0.8 发布，#956/#957/#958/#959 已修复
+- `cjxt_shared` 以 `--target=wasm32-js --output-type=dylib -O2` 编译通过
+- 实测 `-O2` 下 String `@JSExport` 可被 Node 调用
+
+### 阶段 1：最小 Island 运行时 PoC
+
+- 选一个最小组件（拖拽窗口或本地计数器/列表）
+- 建立共享 wasm runtime 加载器 + DOM 薄桥 + mount/update/unmount
+- 验证 cjxt_shared 的 Signal/Computed 在 wasm 运行时可用（不仅是编译通过）
+- 记录 wasm/gzip 体积、启动时间、交互延迟
+- **闸门**：若体积/性能明显劣于 JS 方案，停止产品化，只保留实验结论
+
+### 阶段 2：WS `call` + `@ClientCallable` PoC
+
+- 定义 `call`/`result`（先 unary，后 cancel/stream）帧格式并加协议测试
+- 宏生成服务端注册表 + wasm 客户端 stub，先跑通一个只读方法
+- 验证 session/鉴权/守卫、错误码、超时、取消、并发 id
+- **闸门**：无 `std.reflect` 依赖、协议向后兼容、失败可恢复
+
+### 阶段 3：cjxt Island 宿主接入
+
+- VNode/协议支持 island 占位节点（名称、id、props）
+- JS 壳加载、实例化、props 更新、卸载与 portal/refs 协同
+- 父树 patch 替换/删除 island 容器时正确清理
+- 失败回退与错误边界；基础单测 + 浏览器 e2e
+
+### 阶段 4：星链试点与组件库
+
+- 在星链落地桌面窗口/文件面板/复杂表格等 1-2 个真实组件
+- 收集 DX、性能、包体数据，决定是否扩展到组件库
+- 只迁移高收益组件；普通组件继续 server-rendered / JS
+
+### 阶段 5：产品化评估
+
+- 决定独立包名/版本/发版节奏
+- 是否提供 JS fallback 组件、文档与调试工具
+- wasm 仍不进 cjxt 默认发布链；只在明确 opt-in 时启用
+
+## 10. 风险与开放问题
+
+- **体积**：wasm 仍可能明显大于现有 JS（旧 spike 约 103KB gzip，JS 约 30KB）；必须设体积预算，不能默认为所有页面加载
+- **运行时不完整**：`std.reflect` 仍缺失；`std.sync`/ThreadLocal/多线程在 wasm32-js 下的行为需运行时验证
+- **DOM 桥开销**：跨界调用/事件很多时可能抵消 wasm 收益；需批量 API、rAF 节流和性能测试
+- **双实现漂移**：island 与 JS/服务端组件要有明确边界和测试，不同时维护两套渲染器
+- **cjcj 工具链稳定性**：非官方、版本迭代快；固定版本，主构建链不受影响
+- **自动调用安全**：只允许显式注解；服务端必须重新鉴权；防参数注入/重放
+- **API 版本**：wasm 与服务端方法清单不一致时的错误提示与兼容策略
+- **状态一致性**：本地乐观更新与服务端 patch 冲突的处理规则
+
+开放决策：
+
+- 共享 runtime 还是每组件独立 wasm 模块
+- `call` 帧最终命名/版本协商方式
+- 是否允许 call 响应直接携带 patch（建议不允许，保持 patch 单一路径）
+- `@ClientCallable` 宏的最终签名约定（ctx 注入方式、错误类型、异步/流式）
+- 星链优先选择桌面窗口还是文件面板作为首个试点
+
+## 11. 当前事实与参考
+
+- cjxt 1.6.0：`cjxt_shared` 已独立；HostBridge 在 shared；`cjxt` 根包 `public import` 重导出
+- cjcj 0.0.8：四个 wasm32-js 阻断缺陷已修复；`cjxt_shared` 编译验证通过（未进发布链）
+- 现有 WS 协议：`ConnectedMsg` / `PatchMsg` / `PushMsg` / `FullTreeMsg` / `Action` / `bind` 等
+- 现有客户端组件：`ClientComponentNode` + `window.CJXT.registerComponent`（适合简单组件，不能替代本地高频运行时）
