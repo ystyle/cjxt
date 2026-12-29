@@ -236,6 +236,18 @@ public class RegistryTest {
         @Expect(wrapped.contains("create-layout"), true)
         @Expect(wrapped.contains("detail-layout"), false)
     }
+
+    // 重注册同一路径必须清掉旧的 title/guard/layout：否则无标题覆盖后旧标题仍随 sendTitle 下发
+    @TestCase
+    public func testReregisterWithoutTitleClearsStaleMeta(): Unit {
+        let reg = RouteRegistry()
+        let deny: GuardFn = { _ => Some("/login") }
+        reg.register("/x", { => div([]) }, "旧标题", deny)
+        reg.register("/x", { => div([]) })
+        @Expect(reg.getTitle("/x").isNone(), true)
+        @Expect(reg.resolveGuard("/x", HashMap<String, String>()).isNone(), true)
+        @Expect(reg.getLayout("/x").isNone(), true)
+    }
 }
 
 /** 把 IComponent 序列化为 JSON 字符串（测试断言用） */

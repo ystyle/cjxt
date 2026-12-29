@@ -1116,11 +1116,81 @@ public class App {
         } else if (t == "upload_begin") {
             this.handleUploadBegin(sink, state, session, raw)
             return true
+        } else if (t == "call") {
+            this.handleCall(sink, state, session, raw)
+            return true
+        } else if (t == "cancel") {
+            this.handleCancel(sink, session, raw)
+            return true
         }
         // 解析不出 type（非 JSON / 结构不对）或类型不认识：统一回错误帧。
         let detail = if (t == "") { "unparseable message (expected JSON with type)" } else { "unsupported message type: " + t }
         sinkSendJson(sink, ErrorMsg("unknown_message", detail))
         false
+    }
+
+    // ============ WS call / result（岛/客户端 → 服务端具名方法） ============
+
+    /// 处理 call 帧：解析 → 登记 → 异步执行（不阻塞读取线程，长方法/后续 cancel 帧仍可处理）。
+    private func handleCall(sink: PageSink, state: SessionState, session: Session, raw: String): Unit {
+        match (parseCallRequest(raw)) {
+            case None =>
+                sinkSendJson(sink, ErrorMsg("bad_call", "call requires numeric id, method and array args"))
+            case Some(req) =>
+                match (session.beginCall(req.id)) {
+                    case None =>
+                        sinkSendJson(sink, ResultMsg.failure(req.id, "duplicate_id", "call id already in flight"))
+                    case Some(flag) =>
+                        let app = this
+                        spawn {
+                            app.runCall(sink, state, session, req, flag)
+                        }
+                }
+        }
+    }
+
+    /// 处理 cancel 帧：抢占结算权并立刻回 cancelled；迟到的方法结果由 finishCall 丢弃。
+    private func handleCancel(sink: PageSink, session: Session, raw: String): Unit {
+        match (parseCancelId(raw)) {
+            case None => sinkSendJson(sink, ErrorMsg("bad_cancel", "cancel requires numeric id"))
+            case Some(id) =>
+                if (session.cancelCall(id)) {
+                    sinkSendJson(sink, ResultMsg.failure(id, "cancelled", "call cancelled"))
+                }
+        }
+    }
+
+    private func runCall(sink: PageSink, state: SessionState, session: Session, req: CallRequest, flag: CallFlag): Unit {
+        var outcome = CallOutcome.failure("internal_error", "internal error")
+        session.renderLock.lock()
+        try {
+            if (flag.cancelled) {
+                outcome = CallOutcome.failure("cancelled", "call cancelled")
+            } else {
+                let navFlag = NavFlag()
+                let router = Router("", { path => this.execNavAction(sink, state, session, navFlag, path) })
+                let ctx = ActionContext(session.id, session.context, HashMap<String, String>(), router,
+                    pushFn: { patches => sinkSendJson(sink, PushMsg(patches)) },
+                    sessionStates: session.states,
+                    dom: Some(DomApiImpl(this, sink, session)),
+                    sessionContext: session.sessionContext)
+                outcome = CallRegistry.global().dispatch(ctx, req.method, CallArgs(req.args))
+                this.syncAuthToken(sink, session)
+            }
+        } catch (e: Exception) {
+            println("cjxt call ERROR method=" + req.method + " " + e.toString())
+            state.page.onError(ErrorContext("", "call:" + req.method, e))
+        } finally {
+            session.renderLock.unlock()
+        }
+        if (session.finishCall(req.id, flag)) {
+            try {
+                sinkSendJson(sink, callOutcomeMsg(req.id, outcome))
+            } catch (e: Exception) {
+                // 连接可能在方法执行期间断开；结果发不出去不影响会话清理
+                println("cjxt call result send failed: " + e.toString())
+            }
+        }
     }
 
     // ============ WS 二进制帧流式上传 ============

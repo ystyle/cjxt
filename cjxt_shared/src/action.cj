@@ -382,3 +382,74 @@ public struct AuthMsg <: JsonSerializable {
         w.endObject()
     }
 }
+
+// ---- WS call / result（岛/客户端 → 服务端具名方法调用）----
+//
+// 入站沿用既有约定 type（与 action/bind/navigate 一致）；出站沿用既有约定 kind
+// （与 connected/patch/push 一致）。旧客户端 switch 忽略未知 kind，因此新增帧向后兼容。
+
+/// 客户端 → 服务端的方法调用帧。
+/// argsJson 是 JSON 数组的原始文本，避免共享层对参数类型做额外约束。
+public struct CallMsg <: JsonSerializable {
+    public let id: Int64
+    public let method: String
+    public let argsJson: String
+
+    public init(id: Int64, method: String, argsJson!: String = "[]") {
+        this.id = id
+        this.method = method
+        this.argsJson = argsJson
+    }
+
+    public func toJson(w: JsonWriter): Unit {
+        w.startObject()
+        w.writeName("type").writeValue("call")
+        w.writeName("id").writeValue(this.id)
+        w.writeName("method").writeValue(this.method)
+        w.writeName("args").jsonValue(this.argsJson)
+        w.endObject()
+    }
+}
+
+/// 服务端 → 客户端的调用结果帧。
+/// 成功：{"kind":"result","id":42,"ok":true,"value":...}
+/// 失败：{"kind":"result","id":42,"ok":false,"error":{"code":"...","message":"..."}}
+public struct ResultMsg <: JsonSerializable {
+    public let id: Int64
+    public let ok: Bool
+    public let valueJson: String
+    public let errorCode: String
+    public let errorMessage: String
+
+    public init(id: Int64, ok: Bool, valueJson: String, errorCode: String, errorMessage: String) {
+        this.id = id
+        this.ok = ok
+        this.valueJson = valueJson
+        this.errorCode = errorCode
+        this.errorMessage = errorMessage
+    }
+
+    public static func success(id: Int64, valueJson: String): ResultMsg {
+        ResultMsg(id, true, valueJson, "", "")
+    }
+
+    public static func failure(id: Int64, code: String, message: String): ResultMsg {
+        ResultMsg(id, false, "null", code, message)
+    }
+
+    public func toJson(w: JsonWriter): Unit {
+        w.startObject()
+        w.writeName("kind").writeValue("result")
+        w.writeName("id").writeValue(this.id)
+        w.writeName("ok").writeValue(this.ok)
+        if (this.ok) {
+            w.writeName("value").jsonValue(this.valueJson)
+        } else {
+            w.writeName("error").startObject()
+            w.writeName("code").writeValue(this.errorCode)
+            w.writeName("message").writeValue(this.errorMessage)
+            w.endObject()
+        }
+        w.endObject()
+    }
+}

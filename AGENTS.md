@@ -200,6 +200,19 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 
 ## 代码总结
 
+### 2026-12-29 wasm island Phase 2 PoC（WS call/result + @ClientCallable）
+
+- 协议：共享层 `cjxt_shared/src/action.cj` 新增 `CallMsg`（入站 `type:"call"`，argsJson 原始 JSON 数组文本）与 `ResultMsg`（出站 `kind:"result"`，成功带 `value`、失败带 `error.code/message`）；旧客户端 switch 忽略未知 `kind`，向后兼容。
+- 服务端：`cjxt/src/call.cj` 提供 `CallRegistry`、`CallArgs`（String/Int64/Float64/Bool）、`CallException(code, message)`、`parseCallRequest/parseCancelId`、`callEncodeJson`；`cjxt/src/macros/callable_macro.cj` 的 `@ClientCallable["method"]` 生成顶层注册语句（首参 ActionContext、返回 JsonSerializable 或 Unit）。
+- 分发：`App.dispatchInbound` 识别 `call`/`cancel`；每次调用 spawn 独立线程执行（持会话 `renderLock`），结果按 `id` 关联；`Session.beginCall/cancelCall/finishCall` 用 `CallFlag` 原子抢占结算权，同 id 重复 → `duplicate_id`，取消 → `cancelled` 且迟到结果丢弃。
+- wasm/JS：`hostCall(instanceId, requestId, method, argsJson)` + 导出 `islandOnCallResult(instanceId, requestId, ok, payloadJson)`；`spike/wasm-island-poc/island-host.js` 维护 pending 表、默认 3000ms 超时（`window.cjxtIslandConfig.callTimeoutMs`）、超时发 `cancel`、断线 `connection_lost` 并 3s 重连。
+- 端到端：`spike/wasm-island-poc/server/` 最小 cjxt 服务（`demo.greet/add/forbidden/slow/whoami`）；agent-browser 实测 greet → `hello, world`、add → `5`、forbidden → 结构化错误、slow 默认超时成功、500ms 超时后迟到结果不覆盖；Node 探针 `probe-call.mjs` 验证 wasm 侧 `hostCall`/`islandOnCallResult`。
+- 体积（cjcj 0.0.8 `-O2`）：`poc.wasm` 1,636,285 B / gzip 471,080 B / brotli 345,101 B；`poc.mjs` 54,258 B / gzip 14,466 B。
+- 顺带修复：`RouteRegistry.register` 重注册同路径时清掉旧 title/guard/layout（此前只换条目，旧标题仍会随 sendTitle 下发；新增 `registry_test` 用例钉住）。
+- 坑：Cangjie 属性宏调用用方括号 `@ClientCallable["name"]`，圆括号会报 “expect a plain macro … but find an attributed one”；`@Page["/", "标题"]` 在测试里会给全局 `/` 留标题，若其他测试用无标题重载覆盖 `/`，旧标题仍会导致多出一帧 title（已由 clearMeta 修复）。
+- 验证：cjxt workspace 468/468（含 `call_test.cj` 16 例、`call_e2e_test.cj`、协议契约新增 2 例、路由注册新增 1 例）、tests 包 361/361、examples 构建通过。
+- 限制：无 stream；取消是协议级 best-effort（不中断正在执行的方法）；每调用一个线程；参数仅基础类型；wasm 侧 stub 仍手写，宏/代码生成待后续。
+
 ### 2026-12-29 wasm island Phase 1 PoC
 
 - 新增独立实验目录 `spike/wasm-island-poc/`（不进入 workspace 构建）；用 cjcj 0.0.8 + stdx 编译 cjxt_shared staticlib 与 Counter island。
@@ -1797,4 +1810,3 @@ cjxt 只拷了容器那个。`.el-collapse-item__header` 的全部规则（min-h
   已知偶发失败（推 GitHub 那条）：`push failed: ... TLS connect error: error:0A000126:SSL routines::unexpected eof while reading`。
   同一时刻本机 `curl https://github.com/` 与 `127.0.0.1:1081` 代理往往也不通 → 是出口网络问题，不是仓库配置；
   `sync_on_commit` 会在下次提交时再试，或点上面的 sync 接口重试（本机 `api.github.com` 通、`github.com` 不通时属同类现象）。
-

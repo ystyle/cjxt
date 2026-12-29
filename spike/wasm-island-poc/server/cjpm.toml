@@ -1,0 +1,24 @@
+[package]
+cjc-version = "1.1.0"
+name = "island_server"
+version = "0.1.0"
+output-type = "executable"
+compile-option = "--static -Woff unused"
+link-option = "-lcangjie-dynamicLoader-opensslFFI"
+
+[target.x86_64-unknown-linux-gnu.bin-dependencies]
+path-option = ["${CANGJIE_STDX_PATH}"]
+[target.x86_64-apple-darwin.bin-dependencies]
+path-option = ["${CANGJIE_STDX_PATH}"]
+[target.x86_64-w64-mingw32.bin-dependencies]
+path-option = ["${CANGJIE_STDX_PATH}"]
+[target.aarch64-linux-ohos.bin-dependencies]
+path-option = ["${CANGJIE_STDX_PATH}"]
+[target.x86_64-linux-ohos.bin-dependencies]
+path-option = ["${CANGJIE_STDX_PATH}"]
+
+[dependencies]
+cjxt = { path = "../../../cjxt" }
+
+[replace]
+  cjxt_shared = { path = "../../../cjxt_shared" }

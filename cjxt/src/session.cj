@@ -78,6 +78,9 @@ public class Session {
     var authContextKeys: ArrayList<String>
     // 进行中的 WS 二进制上传（单流：binary 帧无元数据，同一连接一个活跃上传）
     var upload: Option<UploadState>
+    // 进行中的 call：id → 调用槽（取消与完成互斥结算，同一 id 只回一条结果）
+    let callLock = Mutex()
+    let pendingCalls = HashMap<Int64, CallFlag>()
     // 当前页面树上的组件：路径 → 组件实例（渲染时登记）。
     // 用途：① 换页/重渲时退订旧组件——旧组件仍订阅着共享信号，被标脏后会按
     //       旧路径把旧页面内容补丁进新页面；
@@ -190,6 +193,50 @@ public class Session {
     public func refreshHandlers(tree: IComponent): Unit {
         this.handlers.clear()
         RenderContext.collectHandlersFromTree(tree, this.handlers)
+    }
+
+    /// 登记进行中的调用；同 id 已在飞则返回 None（调用方回 duplicate_id）。
+    public func beginCall(id: Int64): Option<CallFlag> {
+        var result: Option<CallFlag> = None
+        synchronized(this.callLock) {
+            if (!this.pendingCalls.contains(id)) {
+                let flag = CallFlag()
+                this.pendingCalls.add(id, flag)
+                result = Some(flag)
+            }
+        }
+        result
+    }
+
+    /// 取消进行中的调用：取消者抢占结算权（返回 true 表示由取消者回 cancelled 结果）。
+    public func cancelCall(id: Int64): Bool {
+        var claimed = false
+        synchronized(this.callLock) {
+            match (this.pendingCalls.get(id)) {
+                case Some(flag) =>
+                    if (!flag.settled) {
+                        flag.cancelled = true
+                        flag.settled = true
+                        this.pendingCalls.remove(id)
+                        claimed = true
+                    }
+                case None => ()
+            }
+        }
+        claimed
+    }
+
+    /// 完成调用：未被取消抢先时由完成者抢占结算权（返回 true 表示由完成者回结果）。
+    public func finishCall(id: Int64, flag: CallFlag): Bool {
+        var claimed = false
+        synchronized(this.callLock) {
+            if (!flag.settled) {
+                flag.settled = true
+                this.pendingCalls.remove(id)
+                claimed = true
+            }
+        }
+        claimed
     }
 
     public func updatePage(page: IComponent, tree: IComponent): Unit {

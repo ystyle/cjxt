@@ -93,23 +93,24 @@ Wasm Island 建议作为**不透明子树**：
 服务端 → 客户端：
 
 ```json
-{"type":"result","id":42,"ok":true,"value":[...]}
+{"kind":"result","id":42,"ok":true,"value":[...]}
 ```
 
 错误：
 
 ```json
-{"type":"result","id":42,"ok":false,"error":{"code":"forbidden","message":"..."}}
+{"kind":"result","id":42,"ok":false,"error":{"code":"forbidden","message":"..."}}
 ```
 
 可选：
 
-- `cancel`：客户端 → 服务端 `{"type":"cancel","id":42}`，支持长任务取消
-- `stream`：流式返回 `{"type":"stream","id":42,"value":...}`，最后以 `result` 结束
+- `cancel`：客户端 → 服务端 `{"type":"cancel","id":42}`，支持长任务取消（PoC 已实现协议级取消：抢占结果结算权并丢弃迟到结果）
+- `stream`：流式返回 `{"kind":"stream","id":42,"value":...}`，最后以 `result` 结束
 - `connected` 的 capabilities 声明（如 `call-v1` / `island-v1`），老客户端忽略未知字段即可
 
 原则：
 
+- 入站沿用 `type`（与 action/bind/navigate 一致），出站沿用 `kind`（与 connected/patch/push 一致）；旧客户端 switch 忽略未知 `kind`
 - `id` 在会话内唯一，支持并发/乱序结果；超时和取消由客户端发起
 - `call` 的鉴权、守卫、session context 复用当前 WS 会话；服务端必须重新校验，不信任客户端
 - `call` 的结果只返回数据；权威页面更新仍走已有 patch/push，避免两个更新路径
@@ -121,7 +122,7 @@ Wasm Island 建议作为**不透明子树**：
 ### 5.1 服务端声明
 
 ```cangjie
-@ClientCallable("orders.search")
+@ClientCallable["orders.search"]
 public func searchOrders(ctx: ActionContext, keyword: String, page: Int64): ArrayList<Order> {
     // 可以读会话、鉴权、查询存储；失败时抛异常或返回错误
     ...
@@ -131,6 +132,9 @@ public func searchOrders(ctx: ActionContext, keyword: String, page: Int64): Arra
 约束：
 
 - 只暴露显式标注的 `@ClientCallable` 方法；不自动导出所有 public
+- Cangjie 属性宏用方括号调用（`@ClientCallable["name"]`）；当前 PoC 只支持顶层函数
+- 参数支持 `String` / `Int64` / `Float64` / `Bool`；返回值需实现 `JsonSerializable` 或为 `Unit`
+- 方法内抛 `CallException(code, message)` 得到结构化错误；其它异常统一归一为 `internal_error`，不向客户端泄漏内部细节
 - 方法名/命名空间显式声明，服务端注册表校验重名
 - `ActionContext` 由服务端注入，不由客户端传
 - 参数/返回值必须有稳定的 JSON 编解码；不支持传递任意闭包/句柄
@@ -232,12 +236,18 @@ let orders = ordersApi.search("牛奶", 1)
   - 注意：该数值包含 cjxt_shared 全量与 stdx JSON 链，不能与旧 v0.0.7 的 103KB gzip（仅最小 Counter）直接对比；阶段 2/3 要把体积预算单独设为闸门
 - **闸门结论**：运行时闭环已证明；体积仍明显高于现有 JS 客户端（~30KB gzip），暂不产品化，继续做 Phase 2/星链试点再评估
 
-### 阶段 2：WS `call` + `@ClientCallable` PoC
 
-- 定义 `call`/`result`（先 unary，后 cancel/stream）帧格式并加协议测试
-- 宏生成服务端注册表 + wasm 客户端 stub，先跑通一个只读方法
-- 验证 session/鉴权/守卫、错误码、超时、取消、并发 id
-- **闸门**：无 `std.reflect` 依赖、协议向后兼容、失败可恢复
+### 阶段 2：WS `call` + `@ClientCallable` PoC（已完成，2026-12-29）
+
+- 协议：入站 `type=call` / `type=cancel`，出站 `kind=result`；共享层 `CallMsg` / `ResultMsg`，契约测试锁定线格式
+- 服务端：`CallRegistry` + `@ClientCallable["method"]` 宏；`App.dispatchInbound` 识别 `call`/`cancel`；每次调用独立线程执行（持会话 `renderLock`），按 `id` 关联结果；同 `id` 在飞重复回 `duplicate_id`；`cancel` 抢占结算权并丢弃迟到结果；结果发送失败不影响会话清理
+- 会话/鉴权：handler 拿到的 `ActionContext` 携带会话上下文与 `SessionContext`（测试验证 `username` 可见）；框架不做隐式鉴权，方法内自行校验（与 action 一致）
+- wasm/JS：`hostCall(instanceId, requestId, method, argsJson)` → JS host WS `call`；`result` 帧 → wasm 导出 `islandOnCallResult(instanceId, requestId, ok, payloadJson)`；JS host 维护 pending 表，默认 3000ms 超时（可配 `window.cjxtIslandConfig.callTimeoutMs`），超时发 `cancel` 并回调 `timeout`；断线回调 `connection_lost` 并 3s 重连
+- 端到端：`spike/wasm-island-poc/server/` 最小 cjxt 服务 + `spike/wasm-island-poc/index.html`；agent-browser 实测 `demo.greet` → `hello, world`、`demo.add` → `5`、`demo.forbidden` → `forbidden`、`demo.slow` 默认超时内成功、500ms 超时后迟到结果不覆盖
+- 体积（cjcj 0.0.8，`-O2`）：`poc.wasm` 1,636,285 B / gzip 471,080 B / brotli 345,101 B（Phase 1 gzip 466,590 B，+4,490 B）；`poc.mjs` 54,258 B / gzip 14,466 B
+- **闸门**：无 `std.reflect` 依赖；新增帧向后兼容（旧客户端忽略未知 `kind`）；失败可恢复（未知方法/参数错/取消后继续调用正常）
+- 限制：无 `stream`；取消是协议级 best-effort（不中断正在执行的方法）；每调用一个线程（后续可改线程池/异步）；`@ClientCallable` 仅顶层函数、参数仅基础类型
+- 验证：cjxt workspace 468/468（新增 `call_test.cj` 16 例、`call_e2e_test.cj` 1 例、协议契约 2 例、路由重注册 1 例）、tests 包 361/361、examples 构建通过
 
 ### 阶段 3：cjxt Island 宿主接入
 
@@ -260,7 +270,7 @@ let orders = ordersApi.search("牛奶", 1)
 
 ## 10. 风险与开放问题
 
-- **体积**：wasm 仍明显大于现有 JS（Phase 1 PoC 约 466KB gzip，含 cjxt_shared + stdx；旧 v0.0.7 最小 Counter 约 103KB gzip；JS 约 30KB）；必须设体积预算，不能默认为所有页面加载
+- **体积**：wasm 仍明显大于现有 JS（Phase 2 PoC 约 471KB gzip，含 cjxt_shared + stdx；Phase 1 约 466KB gzip；旧 v0.0.7 最小 Counter 约 103KB gzip；JS 约 30KB）；必须设体积预算，不能默认为所有页面加载
 - **运行时不完整**：`std.reflect` 仍缺失；`std.sync`/ThreadLocal/多线程在 wasm32-js 下的行为需运行时验证
 - **DOM 桥开销**：跨界调用/事件很多时可能抵消 wasm 收益；需批量 API、rAF 节流和性能测试
 - **双实现漂移**：island 与 JS/服务端组件要有明确边界和测试，不同时维护两套渲染器
@@ -282,4 +292,5 @@ let orders = ordersApi.search("牛奶", 1)
 - cjxt 1.6.0：`cjxt_shared` 已独立；HostBridge 在 shared；`cjxt` 根包 `public import` 重导出
 - cjcj 0.0.8：四个 wasm32-js 阻断缺陷已修复；`cjxt_shared` 编译验证通过（未进发布链）
 - 现有 WS 协议：`ConnectedMsg` / `PatchMsg` / `PushMsg` / `FullTreeMsg` / `Action` / `bind` 等
+- 阶段 2 已实现：`CallMsg` / `ResultMsg`、`@ClientCallable` 宏、`CallRegistry`、`call`/`cancel` 分发；PoC 服务端在 `spike/wasm-island-poc/server/`
 - 现有客户端组件：`ClientComponentNode` + `window.CJXT.registerComponent`（适合简单组件，不能替代本地高频运行时）

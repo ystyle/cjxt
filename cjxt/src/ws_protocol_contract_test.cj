@@ -78,4 +78,26 @@ public class WsProtocolContractTest {
         @Expect(auth.contains("\"kind\":\"auth\""), true)
         @Expect(auth.contains("\"token\":\"tok-1\""), true)
     }
+
+    @TestCase
+    public func testCallFrameShape(): Unit {
+        let call = wsContractJson(CallMsg(42, "orders.search", argsJson: "[\"牛奶\",1]"))
+        @Expect(call.contains("\"type\":\"call\""), true)
+        @Expect(call.contains("\"id\":42"), true)
+        @Expect(call.contains("\"method\":\"orders.search\""), true)
+        @Expect(call.contains("\"args\":[\"牛奶\",1]"), true)
+    }
+
+    @TestCase
+    public func testResultFrameShape(): Unit {
+        let ok = wsContractJson(ResultMsg.success(42, "{\"count\":3}"))
+        @Expect(ok.contains("\"kind\":\"result\""), true)
+        @Expect(ok.contains("\"id\":42"), true)
+        @Expect(ok.contains("\"ok\":true"), true)
+        @Expect(ok.contains("\"value\":{\"count\":3}"), true)
+        let fail = wsContractJson(ResultMsg.failure(7, "forbidden", "no access"))
+        @Expect(fail.contains("\"ok\":false"), true)
+        @Expect(fail.contains("\"error\":{\"code\":\"forbidden\",\"message\":\"no access\"}"), true)
+        @Expect(fail.contains("\"value\""), false)
+    }
 }

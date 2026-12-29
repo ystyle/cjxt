@@ -3,17 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>cjxt wasm island Phase 1 PoC</title>
+  <title>cjxt wasm island Phase 2 PoC</title>
   <style>
     body { font-family: system-ui, sans-serif; padding: 24px; }
-    #island-root { border: 1px solid #ccd; border-radius: 8px; padding: 16px; max-width: 420px; }
-    #island-root button { margin-top: 8px; }
+    #island-root { border: 1px solid #ccd; border-radius: 8px; padding: 16px; max-width: 520px; }
+    #island-root button { margin-top: 8px; margin-right: 6px; }
     .island-count { font-size: 32px; font-weight: 600; margin: 8px 0; }
+    .island-result { margin-top: 10px; color: #234; font-family: ui-monospace, monospace; white-space: pre-wrap; }
+    #ws-status { color: #555; }
     #log { white-space: pre-wrap; color: #555; margin-top: 20px; }
   </style>
 </head>
 <body>
-  <h1>cjxt wasm island Phase 1 PoC</h1>
+  <h1>cjxt wasm island Phase 2 PoC</h1>
+  <p>WS: <span id="ws-status">connecting...</span></p>
   <div id="island-root"></div>
   <p>
     <button id="update-btn">islandUpdate(count=10)</button>

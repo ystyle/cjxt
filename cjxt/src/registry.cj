@@ -94,17 +94,20 @@ public class RouteRegistry {
      */
     public func register(path: String, factory: RouteFactory): Unit {
         this.removeEntry(path)
+        this.clearMeta(path)
         entries.add((RouteEntry(path), factory))
     }
 
     public func register(path: String, factory: RouteFactory, title: String): Unit {
         this.removeEntry(path)
+        this.clearMeta(path)
         entries.add((RouteEntry(path), factory))
         titles.add(path, title)
     }
 
     public func register(path: String, factory: RouteFactory, title: String, guard: GuardFn): Unit {
         this.removeEntry(path)
+        this.clearMeta(path)
         entries.add((RouteEntry(path), factory))
         titles.add(path, title)
         guards.add(path, guard)
@@ -112,10 +115,19 @@ public class RouteRegistry {
 
     public func register(path: String, factory: RouteFactory, title: String, guard: GuardFn, layout: LayoutFn): Unit {
         this.removeEntry(path)
+        this.clearMeta(path)
         entries.add((RouteEntry(path), factory))
         titles.add(path, title)
         guards.add(path, guard)
         layouts.add(path, layout)
+    }
+
+    /// 重注册同一路径时清掉旧的 title/guard/layout，避免只换条目后残留旧元数据
+    /// （例如先 @Page 带标题注册、测试再用无标题重载覆盖，旧标题仍会随 sendTitle 下发）。
+    private func clearMeta(path: String): Unit {
+        titles.remove(path)
+        guards.remove(path)
+        layouts.remove(path)
     }
 
     /** 移除已注册的同路径条目（entries 是 ArrayList，倒序删除避免索引失效） */

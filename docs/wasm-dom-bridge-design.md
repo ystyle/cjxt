@@ -204,8 +204,8 @@ function dispatchEvent(instanceId, handlerId, event) {
 ```text
 wasm: host.call(instanceId, requestId, "orders.search", argsJson)
   -> JS host 发送 {"type":"call","id":42,"method":"orders.search","args":[...]}
-  -> 服务端执行 @ClientCallable，返回 {"type":"result","id":42,"ok":true,"value":...}
-  -> JS 壳按 requestId 找到 instance，调用 wasm: islandOnCallResult(instanceId, 42, 1, valueJson)
+  -> 服务端执行 @ClientCallable，返回 {"kind":"result","id":42,"ok":true,"value":...}
+  -> JS 壳按 requestId 找到 instance，调用 wasm: islandOnCallResult(instanceId, 42, true, valueJson)
   -> wasm 内 pending callback 表执行对应回调
 ```
 
@@ -213,16 +213,18 @@ wasm: host.call(instanceId, requestId, "orders.search", argsJson)
 
 ```cangjie
 @JSExport
-public func islandOnCallResult(instanceId: Int32, requestId: Int64, ok: Int32, payloadJson: String): Unit
+public func islandOnCallResult(instanceId: Int32, requestId: Int32, ok: Bool, payloadJson: String): Unit
 
 @JSExport
-public func islandOnCallChunk(instanceId: Int32, requestId: Int64, payloadJson: String): Unit
+public func islandOnCallChunk(instanceId: Int32, requestId: Int32, payloadJson: String): Unit
 ```
 
 约定：
 
-- `requestId` 由 Cangjie 侧生成（`Int64` 自增），在实例内唯一；JS 壳维护 `requestId → instance` 路由
-- 连接断开/超时/取消时，JS 壳用 `ok=0` 的 result 结束 pending，错误码写入 JSON
+- 入站用 `type`（与 action/bind/navigate 一致），出站用 `kind`（与 connected/patch/push 一致）；`result` 是出站帧，因此是 `kind:"result"`
+- `requestId` 由 Cangjie 侧生成（PoC 用 `Int32` 自增，服务端协议 `id` 是 JSON 数字），在实例内唯一；JS 壳维护 `requestId → instance` 路由
+- 连接断开/超时/取消时，JS 壳用 `ok=false` 的 result 结束 pending，错误 JSON 为 `{"code":"...","message":"..."}`
+- 取消：客户端发 `{"type":"cancel","id":42}`；服务端回 `result`（`ok:false`，`error.code="cancelled"`），并丢弃迟到的正常结果
 - 流式调用先 `islandOnCallChunk` 多次，最终 `islandOnCallResult` 结束
 - 服务端在 `call` 分发时重新鉴权，不能信任 island 传入的上下文
 - `islandOnCallResult` 只处理数据；权威页面更新仍通过标准 WS patch/push

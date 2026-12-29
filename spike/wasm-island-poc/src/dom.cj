@@ -25,3 +25,7 @@ foreign func hostListen(el: Element, event: String, handlerId: Int32): Unit
 
 @JS[global: "cjxtIslandHost"]
 foreign func hostLog(message: String): Unit
+
+// Phase 2：经 JS host 把 call 帧送到 WS；结果由 host 回调导出的 islandOnCallResult。
+@JS[global: "cjxtIslandHost"]
+foreign func hostCall(instanceId: Int32, requestId: Int32, method: String, argsJson: String): Unit
