@@ -1,7 +1,7 @@
 # cjxt v1 设计：WS 服务端驱动为主，wasm 客户端组件实验
 
 > 状态：v1 方向决策（2026-12-25）
-> 关联：[design.md](design.md)、[宿主桥与共享层设计](host-bridge-design.md)、[无虚拟 DOM 设计](plans/2026-06-18-no-virtual-dom.md)、[客户端组件设计](plans/2026-06-26-client-component-design.md)、[并发模型](concurrency-model.md)
+> 关联：[design.md](design.md)、[宿主桥与共享层设计](host-bridge-design.md)、[无虚拟 DOM 设计](plans/2026-06-18-no-virtual-dom.md)、[客户端组件设计](plans/2026-06-26-client-component-design.md)、[并发模型](concurrency-model.md)、[Signal 属性与修改 API 设计](signal-api-design.md)
 > 上游跟踪：cjcj [#956](https://github.com/cjcj-dev/cjcj/issues/956)、[#957](https://github.com/cjcj-dev/cjcj/issues/957)、[#958](https://github.com/cjcj-dev/cjcj/issues/958)、[#959](https://github.com/cjcj-dev/cjcj/issues/959)
 
 ## 1. 结论
