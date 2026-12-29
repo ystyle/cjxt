@@ -249,12 +249,21 @@ let orders = ordersApi.search("牛奶", 1)
 - 限制：无 `stream`；取消是协议级 best-effort（不中断正在执行的方法）；每调用一个线程（后续可改线程池/异步）；`@ClientCallable` 仅顶层函数、参数仅基础类型
 - 验证：cjxt workspace 468/468（新增 `call_test.cj` 16 例、`call_e2e_test.cj` 1 例、协议契约 2 例、路由重注册 1 例）、tests 包 361/361、examples 构建通过
 
-### 阶段 3：cjxt Island 宿主接入
+### 阶段 3：cjxt Island 宿主接入（已完成，2026-12-29）
 
-- VNode/协议支持 island 占位节点（名称、id、props）
-- JS 壳加载、实例化、props 更新、卸载与 portal/refs 协同
-- 父树 patch 替换/删除 island 容器时正确清理
-- 失败回退与错误边界；基础单测 + 浏览器 e2e
+- 服务端占位：`cjxt_shared` 新增 `IslandNode`（`name` / `props` / `src` / `fallback` / `refName` / `instanceId`）；wire 形状 `{"type":"island:<name>","id":"...","props":{...},"src":"...","fallback":{...},"ref":"..."}`（后三者可选）。`expandTree` 在路径确定后填 id（默认 `island:root` / `island:children/...`，显式 id 保留）；fallback 以合成路径展开以稳定 handler id；`serializeNode` / `collectHandlersFromTree` / `collectRefsFromTree` / `IComponent.toJson` 均已接入
+- JS 壳：`CangjieUI` 增加 island 生命周期（`.cjxt-island` 包装：fallback 容器 + mount 容器）
+- loader 两种来源：`window.CJXT.registerIsland(name, mountFn|{load,mount})`，或节点 `src` 动态 `import()`（模块导出 `mount(container, props, bridge)`）
+- 异步挂载 + 重入保护（卸载后迟到的 mount 立即 destroy）；props 更新走 `instance.update(props)`；挂载失败保留 fallback 并标 `data-cjxt-island-error`，成功标 `data-cjxt-island-ready`
+- `destroyIslandsIn` 在 `reconcileChildren` 替换/删除、`applyTreePatches` 替换、`loadNewPage` 清空、`disposeTeleports` / `removeTeleportTarget` 时统一销毁（含 portal 内目标）
+- fallback 未挂载时随服务端补丁 reconcile（支持 fallback 里的 action 更新）
+- 调用桥：`CangjieUI.call(method, args, opts)` + `result` 帧 pending 表（超时发 `cancel`、断线 `rejectPendingCalls('connection_lost')`）；island bridge 提供 `call` / `cancelPending` / `log`，卸载时取消该 island 的 pending 调用
+- wasm 侧：`hostListen(instanceId, el, event, handlerId)`、`islandInit(instanceId, containerId, propsJson)`；每个 island 用独立 wasm 模块实例（`import("./build/poc.mjs?instance=N")`），全局 host 按 instanceId 分发，支持同页多个 island
+- 端到端（`spike/wasm-island-poc/server/`，agent-browser）：同页两个 Counter island 独立挂载（0 / 100），本地 +1 互不影响；服务端 props 更新（0→1 / 100→101）；`demo.greet` 经壳 bridge 返回 `hello, world`；toggle 后两个 island 均销毁、重新挂载读到当前 props；Broken island 加载失败保留 fallback，fallback 按钮点击后服务端补丁更新文本；island 包装带 `data-ref="counter-island"`
+- CSP：wasm 需要 `script-src ... 'wasm-unsafe-eval'`（spike 服务端已配置）
+- 体积（cjcj 0.0.8，`-O2`）：`poc.wasm` 1,638,847 B / gzip 471,644 B / brotli 345,766 B；`poc.mjs` 54,364 B / gzip 14,490 B
+- 验证：cjxt workspace 474/474（`island_node_test.cj` 6 例）、tests 包 361/361、examples 构建通过；Phase 2 静态页回归通过
+- 限制：island 内部 DOM 不由服务端 patch；fallback 挂载成功后隐藏、服务端不再更新（仅未挂载时 reconcile）；`ref` 只寻址 island 容器（fallback 内 ref 不收集）；每实例独立 wasm 模块（共享 runtime/编译缓存待做）；无 pointermove/rAF 合并
 
 ### 阶段 4：星链试点与组件库
 
@@ -270,7 +279,8 @@ let orders = ordersApi.search("牛奶", 1)
 
 ## 10. 风险与开放问题
 
-- **体积**：wasm 仍明显大于现有 JS（Phase 2 PoC 约 471KB gzip，含 cjxt_shared + stdx；Phase 1 约 466KB gzip；旧 v0.0.7 最小 Counter 约 103KB gzip；JS 约 30KB）；必须设体积预算，不能默认为所有页面加载
+- **体积**：wasm 仍明显大于现有 JS（Phase 3 PoC 约 471.6KB gzip，含 cjxt_shared + stdx；Phase 1 约 466KB gzip；旧 v0.0.7 最小 Counter 约 103KB gzip；JS 约 30KB）；必须设体积预算，不能默认为所有页面加载
+- **CSP 与加载**：wasm 需要 `script-src` 允许 `'wasm-unsafe-eval'`；每实例一个 wasm 模块实例带来编译/内存成本，后续评估共享 runtime 与模块编译缓存
 - **运行时不完整**：`std.reflect` 仍缺失；`std.sync`/ThreadLocal/多线程在 wasm32-js 下的行为需运行时验证
 - **DOM 桥开销**：跨界调用/事件很多时可能抵消 wasm 收益；需批量 API、rAF 节流和性能测试
 - **双实现漂移**：island 与 JS/服务端组件要有明确边界和测试，不同时维护两套渲染器
@@ -293,4 +303,5 @@ let orders = ordersApi.search("牛奶", 1)
 - cjcj 0.0.8：四个 wasm32-js 阻断缺陷已修复；`cjxt_shared` 编译验证通过（未进发布链）
 - 现有 WS 协议：`ConnectedMsg` / `PatchMsg` / `PushMsg` / `FullTreeMsg` / `Action` / `bind` 等
 - 阶段 2 已实现：`CallMsg` / `ResultMsg`、`@ClientCallable` 宏、`CallRegistry`、`call`/`cancel` 分发；PoC 服务端在 `spike/wasm-island-poc/server/`
+- 阶段 3 已实现：`IslandNode` 占位节点、`expandTree` 路径派生实例 id、JS 壳 island 生命周期与 fallback/错误边界、`CangjieUI.call` 调用桥；PoC 服务端页在 `spike/wasm-island-poc/server/src/main.cj`
 - 现有客户端组件：`ClientComponentNode` + `window.CJXT.registerComponent`（适合简单组件，不能替代本地高频运行时）

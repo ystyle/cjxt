@@ -62,6 +62,7 @@ public interface IComponent <: JsonSerializable {
             case f: FragmentNode => f.toJson(w)
             case e: EmptyNode => e.toJson(w)
             case cc: ClientComponentNode => cc.toJson(w)
+            case isl: IslandNode => isl.toJson(w)
             case _ => throw Exception("toJson on non-expanded component")
         }
     }
@@ -71,6 +72,7 @@ public interface IComponent <: JsonSerializable {
         match (this) {
             case v: VNode => vnodeCollectHandlers(v, out)
             case f: FragmentNode => for (c in f._children) { c.collectHandlers(out) }
+            case isl: IslandNode => isl.collectHandlers(out)
             case _ => ()
         }
     }

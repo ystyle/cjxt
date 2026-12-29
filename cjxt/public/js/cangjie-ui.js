@@ -37,6 +37,9 @@ class WebSocketTransport {
             this.opened = false;
             for (const [, w] of this.ui._uploadWaiters) w.rej(new Error('connection closed'));
             this.ui._uploadWaiters.clear();
+            if (typeof this.ui.rejectPendingCalls === 'function') {
+                this.ui.rejectPendingCalls('connection_lost', 'connection lost');
+            }
             setTimeout(() => this.connect(), 3000);
         };
     }
@@ -110,8 +113,18 @@ class CangjieUI {
         this._uploadQueue = [];
         this._uploading = false;
         this._uploadWaiters = new Map();
+        // island 宿主（Phase 3）：loader 注册表 + 模块加载缓存 + 异步挂载
+        this._islandRegistry = new Map();
+        this._islandModulePromises = new Map();
+        this._islandLoadPromises = new Map();
+        // 服务端方法调用（call/result）：requestId → {resolve,reject,timer,owner}
+        this._pendingCalls = new Map();
+        this._callSeq = 0;
         this.init();
-        window.CJXT = { registerComponent: this.registerComponent.bind(this) };
+        window.CJXT = {
+            registerComponent: this.registerComponent.bind(this),
+            registerIsland: this.registerIsland.bind(this),
+        };
         // 组件 JS（tooltip/popover）先于构造执行，注册函数已挂入待注册队列 → 统一 flush
         (window.__CJXT_PENDING__ || []).forEach((fn) => { try { fn(); } catch (e) { console.error('cjxt register:', e); } });
     }
@@ -162,6 +175,7 @@ class CangjieUI {
     removeTeleportTarget(placeholder) {
         const target = placeholder && placeholder.__cjxtTeleportTarget;
         if (!target) return;
+        this.destroyIslandsIn(target);
         delete placeholder.__cjxtTeleportTarget;
         delete target.__cjxtTeleportPlaceholder;
         if (target.querySelectorAll) {
@@ -171,6 +185,7 @@ class CangjieUI {
     }
     disposeTeleports(root) {
         if (!root) return;
+        this.destroyIslandsIn(root);
         if (root.__cjxtTeleportTarget) this.removeTeleportTarget(root);
         if (root.querySelectorAll) {
             root.querySelectorAll('[data-cjxt-placeholder]').forEach((p) => this.removeTeleportTarget(p));
@@ -424,6 +439,9 @@ class CangjieUI {
             case 'fullTree':
                 this.loadNewPage(msg);
                 break;
+            case 'result':
+                this.handleCallResult(msg);
+                break;
         }
     }
     send(data) {
@@ -490,6 +508,10 @@ class CangjieUI {
             this.renderClientComponent(node, parentEl);
             return;
         }
+        if (type.startsWith('island:')) {
+            parentEl.appendChild(this.createIslandElement(node));
+            return;
+        }
         const el = this.createElement(type);
         for (const k in node.attrs || {}) {
             if (k === 'text') continue;
@@ -550,6 +572,9 @@ class CangjieUI {
             const wrapper = document.createElement('div');
             this.renderClientComponent(node, wrapper);
             return wrapper.firstElementChild || wrapper;
+        }
+        if (type.startsWith('island:')) {
+            return this.createIslandElement(node);
         }
         const el = this.createElement(type);
         this.applyAttrs(el, node);
@@ -640,6 +665,10 @@ class CangjieUI {
             // 组件名大小写敏感（client:Tooltip），用原始 type 取组件名
             return el.__cjxtCompName === rawType.slice(7);
         }
+        if (type.startsWith('island:')) {
+            const name = rawType.slice(7);
+            return el.__cjxtIslandName === name && (el.__cjxtIslandId || '') === (node.id || '');
+        }
         return el.nodeType === 1 && el.tagName === type.toUpperCase();
     }
 
@@ -664,6 +693,10 @@ class CangjieUI {
                 el.__cjxtComp.update(node.props || {}, el);
             }
             this.applyActions(el, node);
+            return;
+        }
+        if (type.startsWith('island:')) {
+            this.reconcileIsland(el, node);
             return;
         }
         this.applyAttrs(el, node);
@@ -1304,6 +1337,257 @@ class CangjieUI {
             el.setAttribute('data-action-' + ev, node.actions[ev]);
         }
     }
+
+    // ============ wasm island 宿主（Phase 3） ============
+
+    registerIsland(name, loader) {
+        if (!name || !loader) return;
+        this._islandRegistry.set(name, loader);
+    }
+
+    makeIslandBridge(name, id) {
+        const owner = new Set();
+        return {
+            name,
+            instanceId: id,
+            sessionId: this.sessionId,
+            call: (method, args, opts) => this.call(method, args, Object.assign({}, opts || {}, { owner })),
+            cancelPending: () => {
+                for (const callId of Array.from(owner)) this.cancelCall(callId);
+            },
+            log: (...args) => console.log('[cjxt island]', name, ...args),
+        };
+    }
+
+    async resolveIslandMountFn(node) {
+        const name = node.type.slice(7);
+        const def = this._islandRegistry.get(name);
+        if (def) {
+            if (typeof def === 'function') return def;
+            if (def && typeof def.mount === 'function') {
+                if (typeof def.load === 'function') {
+                    let lp = this._islandLoadPromises.get(name);
+                    if (!lp) {
+                        lp = Promise.resolve().then(() => def.load());
+                        this._islandLoadPromises.set(name, lp);
+                    }
+                    await lp;
+                }
+                return def.mount.bind(def);
+            }
+        }
+        if (node.src) {
+            let mp = this._islandModulePromises.get(node.src);
+            if (!mp) {
+                mp = import(node.src).then((mod) => {
+                    if (mod && typeof mod.mount === 'function') return mod.mount;
+                    if (mod && mod.default) {
+                        if (typeof mod.default === 'function') return mod.default;
+                        if (typeof mod.default.mount === 'function') return mod.default.mount.bind(mod.default);
+                    }
+                    throw new Error('island module has no mount export: ' + node.src);
+                });
+                this._islandModulePromises.set(node.src, mp);
+            }
+            return await mp;
+        }
+        throw new Error('island loader not found: ' + name);
+    }
+
+    createIslandElement(node) {
+        const name = node.type.slice(7);
+        const wrapper = document.createElement('div');
+        wrapper.className = 'cjxt-island';
+        wrapper.setAttribute('data-cjxt-island', name);
+        if (node.id) wrapper.setAttribute('data-cjxt-island-id', node.id);
+        if (node.ref) wrapper.setAttribute('data-ref', node.ref);
+        wrapper.__cjxtIslandName = name;
+        wrapper.__cjxtIslandId = node.id || '';
+        const fallbackEl = document.createElement('div');
+        fallbackEl.className = 'cjxt-island-fallback';
+        if (node.fallback) {
+            this.renderTree(node.fallback, fallbackEl);
+        } else {
+            fallbackEl.setAttribute('data-cjxt-island-loading', '1');
+            fallbackEl.textContent = 'island loading...';
+        }
+        const mountEl = document.createElement('div');
+        mountEl.className = 'cjxt-island-mount';
+        mountEl.style.display = 'none';
+        wrapper.appendChild(fallbackEl);
+        wrapper.appendChild(mountEl);
+        const st = {
+            name,
+            id: node.id || '',
+            node,
+            props: node.props || {},
+            pendingProps: null,
+            fallbackEl,
+            mountEl,
+            instance: null,
+            bridge: null,
+            mounted: false,
+            disposed: false,
+        };
+        wrapper.__cjxtIslandState = st;
+        this.scheduleIslandMount(wrapper);
+        return wrapper;
+    }
+
+    scheduleIslandMount(el) {
+        const st = el.__cjxtIslandState;
+        if (!st || st.disposed) return;
+        Promise.resolve().then(async () => {
+            if (st.disposed || el.__cjxtIslandState !== st || !el.isConnected) return;
+            let mountFn;
+            try {
+                mountFn = await this.resolveIslandMountFn(st.node);
+            } catch (err) {
+                this.islandFailed(el, st, err);
+                return;
+            }
+            if (st.disposed || el.__cjxtIslandState !== st || !el.isConnected) return;
+            try {
+                const bridge = this.makeIslandBridge(st.name, st.id);
+                st.bridge = bridge;
+                const instance = await mountFn(st.mountEl, st.props, bridge);
+                if (st.disposed || el.__cjxtIslandState !== st || !el.isConnected) {
+                    if (st.bridge && typeof st.bridge.cancelPending === 'function') {
+                        try { st.bridge.cancelPending(); } catch (e) { console.error('cjxt: late island cancel failed', st.name, e); }
+                    }
+                    if (instance && typeof instance.destroy === 'function') {
+                        try { instance.destroy(); } catch (e) { console.error('cjxt: late island destroy failed', st.name, e); }
+                    }
+                    return;
+                }
+                st.instance = instance || null;
+                st.mounted = true;
+                st.fallbackEl.style.display = 'none';
+                st.mountEl.style.display = '';
+                el.setAttribute('data-cjxt-island-ready', '1');
+                el.removeAttribute('data-cjxt-island-error');
+                if (st.pendingProps != null && st.instance && typeof st.instance.update === 'function') {
+                    const next = st.pendingProps;
+                    st.pendingProps = null;
+                    try { st.instance.update(next); } catch (e) { console.error('cjxt: island update failed', st.name, e); }
+                }
+            } catch (err) {
+                this.islandFailed(el, st, err);
+            }
+        });
+    }
+
+    islandFailed(el, st, err) {
+        if (st.disposed) return;
+        console.error('cjxt: island mount failed:', st.name, err && (err.message || err));
+        el.setAttribute('data-cjxt-island-error', (err && err.code) || 'mount_failed');
+        st.mountEl.style.display = 'none';
+        st.mountEl.replaceChildren();
+        st.fallbackEl.style.display = '';
+        if (!st.node.fallback) {
+            st.fallbackEl.removeAttribute('data-cjxt-island-loading');
+            st.fallbackEl.textContent = 'island [' + st.name + '] failed';
+        }
+    }
+
+    reconcileIsland(el, node) {
+        const st = el.__cjxtIslandState;
+        if (!st) return;
+        st.node = node;
+        st.props = node.props || {};
+        if (node.ref) el.setAttribute('data-ref', node.ref); else el.removeAttribute('data-ref');
+        if (!st.mounted && node.fallback) {
+            // fallback 是服务端渲染的占位/错误回退，补丁到达时同步更新
+            try {
+                st.fallbackEl.removeAttribute('data-cjxt-island-loading');
+                this.reconcileChildren(st.fallbackEl, [node.fallback]);
+            } catch (e) {
+                console.error('cjxt: island fallback update failed', st.name, e);
+            }
+        }
+        if (st.mounted && st.instance && typeof st.instance.update === 'function') {
+            try { st.instance.update(st.props); } catch (e) { console.error('cjxt: island update failed', st.name, e); }
+        } else {
+            st.pendingProps = st.props;
+        }
+    }
+
+    destroyIsland(el) {
+        if (!el) return;
+        const st = el.__cjxtIslandState;
+        if (!st || st.disposed) return;
+        st.disposed = true;
+        if (st.bridge && typeof st.bridge.cancelPending === 'function') {
+            try { st.bridge.cancelPending(); } catch (e) { console.error('cjxt: island cancel pending failed', st.name, e); }
+        }
+        if (st.instance && typeof st.instance.destroy === 'function') {
+            try { st.instance.destroy(); } catch (e) { console.error('cjxt: island destroy failed', st.name, e); }
+        }
+        st.instance = null;
+        if (st.mountEl) st.mountEl.replaceChildren();
+    }
+
+    destroyIslandsIn(root) {
+        if (!root) return;
+        if (root.__cjxtIslandState) this.destroyIsland(root);
+        if (root.querySelectorAll) {
+            root.querySelectorAll('[data-cjxt-island]').forEach((el) => this.destroyIsland(el));
+        }
+    }
+
+    // 服务端方法调用（call/result）：与 Phase 2 协议一致，id 由客户端自增。
+    call(method, args, opts) {
+        const timeoutMs = (opts && opts.timeoutMs) || 30000;
+        const owner = opts && opts.owner;
+        return new Promise((resolve, reject) => {
+            const id = ++this._callSeq;
+            const timer = setTimeout(() => {
+                if (!this._pendingCalls.has(id)) return;
+                this._pendingCalls.delete(id);
+                if (owner) owner.delete(id);
+                this.send({ type: 'cancel', id });
+                reject({ code: 'timeout', message: 'call timeout after ' + timeoutMs + 'ms' });
+            }, timeoutMs);
+            this._pendingCalls.set(id, { resolve, reject, timer, owner });
+            if (owner) owner.add(id);
+            const ok = this.send({ type: 'call', id, method, args: args || [] });
+            if (!ok) {
+                clearTimeout(timer);
+                this._pendingCalls.delete(id);
+                if (owner) owner.delete(id);
+                reject({ code: 'disconnected', message: 'websocket not connected' });
+            }
+        });
+    }
+
+    cancelCall(id) {
+        const p = this._pendingCalls.get(id);
+        if (!p) return;
+        clearTimeout(p.timer);
+        this._pendingCalls.delete(id);
+        if (p.owner) p.owner.delete(id);
+        this.send({ type: 'cancel', id });
+        p.reject({ code: 'cancelled', message: 'call cancelled' });
+    }
+
+    handleCallResult(msg) {
+        const p = this._pendingCalls.get(msg.id);
+        if (!p) return; // 超时/取消后的迟到结果：忽略
+        clearTimeout(p.timer);
+        this._pendingCalls.delete(msg.id);
+        if (p.owner) p.owner.delete(msg.id);
+        if (msg.ok) p.resolve(msg.value);
+        else p.reject(msg.error || { code: 'error', message: 'call failed' });
+    }
+
+    rejectPendingCalls(code, message) {
+        for (const [id, p] of this._pendingCalls) {
+            clearTimeout(p.timer);
+            if (p.owner) p.owner.delete(id);
+            p.reject({ code, message });
+        }
+        this._pendingCalls.clear();
+    }
     applyTreePatches(trees) {
         const activeEl = document.activeElement;
         const allInputs = Array.from(document.querySelectorAll('input,textarea'));
@@ -1487,6 +1771,9 @@ class CangjieUI {
             const wrapper = document.createElement('div');
             this.renderClientComponent(node, wrapper);
             return wrapper;
+        }
+        if (type.startsWith('island:')) {
+            return this.createIslandElement(node);
         }
         const el = this.createElement(type);
         for (const k in node.attrs || {}) {

@@ -21,7 +21,7 @@ foreign func getDocument(): Document
 
 // JS island host 提供的最小事件/日志桥（不跨 FFI 传函数类型）。
 @JS[global: "cjxtIslandHost"]
-foreign func hostListen(el: Element, event: String, handlerId: Int32): Unit
+foreign func hostListen(instanceId: Int32, el: Element, event: String, handlerId: Int32): Unit
 
 @JS[global: "cjxtIslandHost"]
 foreign func hostLog(message: String): Unit

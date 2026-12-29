@@ -83,9 +83,10 @@ function connectWs() {
 }
 
 window.cjxtIslandHost = {
-  hostListen(el, event, handlerId) {
+  hostListen(instanceIdArg, el, event, handlerId) {
     const fn = (e) => {
       if (!api || !active) return;
+      if (instanceIdArg !== instanceId) return;
       const payload = JSON.stringify({ type: e.type, clientX: e.clientX || 0, clientY: e.clientY || 0 });
       const flags = api.islandOnEvent(instanceId, handlerId, payload);
       if (flags & 1) e.preventDefault();
@@ -146,7 +147,7 @@ async function initIsland(props) {
   cleanupListeners();
   const a = await loadApi();
   active = true;
-  a.islandInit(instanceId, props || "0");
+  a.islandInit(instanceId, "island-root", props || "0");
 }
 
 function destroyIsland() {

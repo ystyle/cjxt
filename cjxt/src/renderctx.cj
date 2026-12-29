@@ -113,6 +113,12 @@ func makeStableBindId(path: String): String {
     if (path == "") { "b:bind" } else { "b:${path}:bind" }
 }
 
+// island 实例 id：路径派生，跨 props 更新保持稳定（同一位置复用同一实例）；
+// 显式 instanceId 优先（由 IslandNode 保留）。
+func makeIslandInstanceId(path: String): String {
+    if (path == "") { "island:root" } else { "island:${path}" }
+}
+
 func doCloneAttrMap(m: HashMap<String, String>): HashMap<String, String> {
     let c = HashMap<String, String>()
     for ((k, v) in m) { c[k] = v }
@@ -209,6 +215,15 @@ public class RenderContext {
             case t: TextNode => t
             case e: EmptyNode => e
             case cc: ClientComponentNode => cc
+            case isl: IslandNode =>
+                let id = if (isl._instanceId != "") { isl._instanceId } else { makeIslandInstanceId(path) }
+                let fb: Option<IComponent> = match (isl._fallback) {
+                    case Some(f) =>
+                        let fpath = if (path == "") { "island-fallback" } else { "${path}/island-fallback" }
+                        Some(expandTree(f, fpath))
+                    case None => None
+                }
+                IslandNode(isl._name, props: isl._props, src: isl._src, fallback: fb, instanceId: id, refName: isl._refName)
             case other =>
                 expandTree(other.render(), path)
         }
@@ -239,6 +254,8 @@ public class RenderContext {
                 }
             case cc: ClientComponentNode =>
                 cc.collectHandlers(out)
+            case isl: IslandNode =>
+                isl.collectHandlers(out)
             case _ => ()
         }
     }

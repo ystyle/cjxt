@@ -200,6 +200,19 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 
 ## 代码总结
 
+### 2026-12-29 wasm island Phase 3 PoC（IslandNode + JS 壳宿主接入）
+
+- 服务端：`cjxt_shared/src/vnode.cj` 新增 `IslandNode`（name/props/src/fallback/refName/instanceId），wire 形状 `{"type":"island:<name>","id":"...","props":{...},"src":"...","fallback":{...},"ref":"..."}`（后三者可选）；`expandTree` 按路径填 id（`island:root` / `island:children/...`，显式 id 保留），fallback 以合成路径展开稳定 handler id；`IComponent.toJson`/`serializeNode`/`collectHandlersFromTree`/`collectRefsFromTree` 均接入。
+- JS 壳（`cjxt/public/js/cangjie-ui.js`）：`.cjxt-island` 包装含 fallback 容器 + mount 容器；`window.CJXT.registerIsland(name, mountFn|{load,mount})` 或节点 `src` 动态 `import()`（导出 `mount(container, props, bridge)` → `{update, destroy}`）；异步挂载带重入保护，失败保留 fallback 并标 `data-cjxt-island-error`，成功标 `data-cjxt-island-ready`；`reconcileIsland` 同步 props/未挂载时的 fallback。
+- 清理：`destroyIslandsIn` 接入 `disposeTeleports`/`removeTeleportTarget`/`reconcileChildren`/`applyTreePatches`/`loadNewPage`，先取消该 island 的 pending call 再 destroy；portal 内目标也会清理。
+- 调用桥：`CangjieUI.call(method, args, opts)` 维护 pending 表，`result` 帧解析/拒绝，超时发 `cancel`，WS 断开 `rejectPendingCalls('connection_lost')`；island bridge 提供 `call`/`cancelPending`/`log`。
+- wasm 适配器：`hostListen(instanceId, el, event, handlerId)`、`islandInit(instanceId, containerId, propsJson)`；每 island 独立 wasm 模块实例（`import("./build/poc.mjs?instance=N")`），全局 host 按 instanceId 分发，同页多个 island 可并行工作。
+- 端到端（spike 服务端页 `/`）：两个 Counter island 独立挂载（0/100）并各自 +1；服务端 props 更新为 1/101；`demo.greet` 经壳 bridge 返回 `hello, world`；toggle 后两个 island 销毁并重新挂载；Broken island 失败保留 fallback，fallback 按钮走服务端 action 并更新文本；包装带 `data-ref`。
+- 体积（cjcj 0.0.8 `-O2`）：`poc.wasm` 1,638,847 B / gzip 471,644 B / brotli 345,766 B；`poc.mjs` 54,364 B / gzip 14,490 B。
+- 坑：`let fb: Option<IComponent> = match (...)` 必须显式标类型，否则 `case None => None` 报 generic type should be used with type argument；wasm 在 CSP 下需要 `script-src 'wasm-unsafe-eval'`；island 清理必须挂到所有移除路径（含 portal 的 `removeTeleportTarget`），只做 replace 会漏。
+- 验证：cjxt workspace 474/474（`island_node_test.cj` 6 例）、tests 包 361/361、examples 构建通过；Phase 2 静态页回归通过。
+- 限制：island 内部 DOM 不由服务端 patch；fallback 挂载后隐藏且不再更新；`ref` 只寻址 island 容器（fallback 内 ref 不收集）；每实例独立 wasm 模块（共享 runtime/编译缓存待做）；无 pointermove/rAF 合并。
+
 ### 2026-12-29 wasm island Phase 2 PoC（WS call/result + @ClientCallable）
 
 - 协议：共享层 `cjxt_shared/src/action.cj` 新增 `CallMsg`（入站 `type:"call"`，argsJson 原始 JSON 数组文本）与 `ResultMsg`（出站 `kind:"result"`，成功带 `value`、失败带 `error.code/message`）；旧客户端 switch 忽略未知 `kind`，向后兼容。

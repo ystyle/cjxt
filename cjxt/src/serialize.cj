@@ -67,6 +67,21 @@ func serializeNode(c: IComponent, w: JsonWriter, handlerMap: HashMap<String, Act
             cc.toJson(w)
             cc.collectHandlers(handlerMap)
 
+        case isl: IslandNode =>
+            w.startObject()
+            w.writeName("type").writeValue("island:${isl._name}")
+            w.writeName("id").writeValue(isl._instanceId)
+            w.writeName("props").writeValue(isl._props)
+            if (isl._src != "") { w.writeName("src").writeValue(isl._src) }
+            if (isl._refName != "") { w.writeName("ref").writeValue(isl._refName) }
+            match (isl._fallback) {
+                case Some(fb) =>
+                    w.writeName("fallback")
+                    serializeNode(fb, w, handlerMap)
+                case None => ()
+            }
+            w.endObject()
+
         case other =>
             serializeNode(other.render(), w, handlerMap)
     }

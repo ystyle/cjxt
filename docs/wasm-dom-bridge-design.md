@@ -229,6 +229,21 @@ public func islandOnCallChunk(instanceId: Int32, requestId: Int32, payloadJson: 
 - 服务端在 `call` 分发时重新鉴权，不能信任 island 传入的上下文
 - `islandOnCallResult` 只处理数据；权威页面更新仍通过标准 WS patch/push
 
+#### 5.3.1 阶段 3 实现约定（2026-12-29）
+
+- 服务端节点：`IslandNode(name, props, src, fallback, refName, instanceId)` 序列化为
+  `{"type":"island:<name>","id":"island:children/0","props":{...},"src":"/poc/adapter.js","fallback":{...},"ref":"..."}`；
+  `id` 由 `expandTree` 在路径确定后派生（默认 `island:root` / `island:children/...`，显式 id 保留）
+- JS 壳包装：`.cjxt-island`（`data-cjxt-island`/`-id`/`-ready`/`-error`）内含 fallback 容器与 mount 容器；
+  fallback 在加载中/失败时可见，挂载成功后隐藏；挂载失败保留 fallback 并打 `data-cjxt-island-error`
+- loader：`window.CJXT.registerIsland(name, mountFn | {load, mount})`，或节点 `src` 动态 `import()`；
+  `mount(container, props, bridge)` 返回 `{update(props), destroy()}`（可异步）
+- bridge：`call(method, args, opts) -> Promise<value>`、`cancelPending()`、`log(...)`、`sessionId`/`instanceId`；
+  `CangjieUI.call` 维护 requestId pending 表，`result` 帧解析/拒绝，超时发 `cancel`，WS 断开时 `rejectPendingCalls('connection_lost')`
+- wasm host 导入：`hostListen(instanceId, el, event, handlerId)`、`hostCall(instanceId, requestId, method, argsJson)`、`hostLog(message)`；
+  PoC 每个 island 实例使用独立 wasm 模块实例（模块 URL 带 `?instance=N`），全局 host 按 `instanceId` 分发
+- 卸载：`reconcileChildren` 替换/删除、`applyTreePatches` 替换、`loadNewPage` 清空、`disposeTeleports`/`removeTeleportTarget` 都会调用 `destroyIslandsIn`，先取消该 island 的 pending call 再 `instance.destroy()`
+
 ### 5.4 生命周期导出
 
 JS 加载器负责实例化 wasm 模块并调用：

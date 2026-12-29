@@ -352,6 +352,80 @@ public class ClientComponentNode <: IComponent {
     }
 }
 
+// ============ IslandNode — wasm island 占位节点 ============
+//
+// 服务端只渲染占位（名称/id/props/可选 fallback），容器内部 DOM 归 island 所有；
+// JS 壳负责加载、挂载、props 更新与卸载。
+
+public class IslandNode <: IComponent {
+    public let _name: String
+    public let _props: HashMap<String, JsonSerializable>
+    public let _src: String
+    public let _fallback: Option<IComponent>
+    public let _instanceId: String
+    public let _refName: String
+
+    public init(
+        name: String,
+        props!: HashMap<String, JsonSerializable> = HashMap<String, JsonSerializable>(),
+        src!: String = "",
+        fallback!: Option<IComponent> = None,
+        instanceId!: String = "",
+        refName!: String = ""
+    ) {
+        this._name = name
+        this._props = props
+        this._src = src
+        this._fallback = fallback
+        this._instanceId = instanceId
+        this._refName = refName
+    }
+
+    public func render(): IComponent { this }
+
+    /// 返回带实例 id 的副本（expandTree 在路径确定后调用；空 id 时用路径派生）
+    public func withInstanceId(id: String): IslandNode {
+        IslandNode(this._name, props: this._props, src: this._src, fallback: this._fallback, instanceId: id, refName: this._refName)
+    }
+
+    public func ref(name: String): IslandNode {
+        IslandNode(this._name, props: this._props, src: this._src, fallback: this._fallback, instanceId: this._instanceId, refName: name)
+    }
+
+    public func toJson(w: JsonWriter): Unit {
+        w.startObject()
+        w.writeName("type").writeValue("island:${this._name}")
+        w.writeName("id").writeValue(this._instanceId)
+        w.writeName("props").writeValue(this._props)
+        if (this._src != "") { w.writeName("src").writeValue(this._src) }
+        if (this._refName != "") { w.writeName("ref").writeValue(this._refName) }
+        match (this._fallback) {
+            case Some(fb) =>
+                w.writeName("fallback")
+                fb.toJson(w)
+            case None => ()
+        }
+        w.endObject()
+    }
+
+    public func collectHandlers(out: HashMap<String, ActionHandler>): Unit {
+        match (this._fallback) {
+            case Some(fb) => fb.collectHandlers(out)
+            case None => ()
+        }
+    }
+}
+
+public func island(
+    name: String,
+    props!: HashMap<String, JsonSerializable> = HashMap<String, JsonSerializable>(),
+    src!: String = "",
+    fallback!: Option<IComponent> = None,
+    refName!: String = ""
+): IslandNode {
+    IslandNode(name, props: props, src: src, fallback: fallback, refName: refName)
+}
+
 func doCloneActionMap(m: HashMap<String, String>): HashMap<String, String> {
     let c = HashMap<String, String>()
     for ((k, v) in m) { c[k] = v }

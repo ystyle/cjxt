@@ -115,11 +115,11 @@ func callSlow(ms: Int64): Unit {
 }
 
 @JSExport
-public func islandInit(instanceId: Int32, propsJson: String): Unit {
+public func islandInit(instanceId: Int32, containerId: String, propsJson: String): Unit {
     activeInstance = instanceId
     nextRequestId = 1
     callResult.set("")
-    let root = match (getDocument().querySelector("#island-root")) {
+    let root = match (getDocument().querySelector("#" + containerId)) {
         case Some(el) => el
         case None => return
     }
@@ -156,11 +156,11 @@ public func islandInit(instanceId: Int32, propsJson: String): Unit {
     let _ = root.appendChild(result)
     valueEl = Some(value)
     resultEl = Some(result)
-    hostListen(btn, "click", 1)
-    hostListen(btnGreet, "click", 2)
-    hostListen(btnAdd, "click", 3)
-    hostListen(btnForbidden, "click", 4)
-    hostListen(btnSlow, "click", 5)
+    hostListen(activeInstance, btn, "click", 1)
+    hostListen(activeInstance, btnGreet, "click", 2)
+    hostListen(activeInstance, btnAdd, "click", 3)
+    hostListen(activeInstance, btnForbidden, "click", 4)
+    hostListen(activeInstance, btnSlow, "click", 5)
     count.set(parseCount(propsJson))
     // Effect 订阅 count，自动把值写回 DOM（验证 wasm 上 Signal/Effect 运行时）
     effect = Some(Effect({ =>
@@ -230,5 +230,6 @@ public func islandDestroy(instanceId: Int32): Unit {
     valueEl = None
     resultEl = None
     callResult.set("")
+    activeInstance = 0
     hostLog("islandDestroy id=" + instanceId.toString())
 }

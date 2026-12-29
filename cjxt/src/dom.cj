@@ -132,6 +132,8 @@ func collectRefsFromTree(node: IComponent, path: String, map: HashMap<String, St
                 collectRefsFromTree(c, childPath, map)
                 i += 1
             }
+        case isl: IslandNode =>
+            if (isl._refName != "") { map.add(isl._refName, path) }
         case _ => ()
     }
 }
