@@ -186,7 +186,7 @@ v1 的客户端组件全部是 JS：
 - [x] 模型层后续：VNode/Component/action/session_context/dom 协议迁入 `cjxt_shared`；`AppState` 改为「注册序号 key + 运行时类型匹配」去 `std.reflect`（无需静态 key）；RenderContext 的会话相关部分保留 `cjxt`。产品版本 1.6.0（`public import` 重导出保留 `cjxt.*` 导入）。
 - [x] 迁移 yggdrasil 的 `PluginContext`/`PluginSignal` 到 `HostContext`/`HostSignal`（atelier-yggdrasil `f7fa922`）：二者变薄门面，`YggdrasilHostBridge` 经 cordis `subscribeLocal` 扇出并按订阅 id 退订；修「同 session 同事件退订误删兄弟」「事件在 pushUpdate 闭包内更新」两个问题。
 - [x] 在独立分支做 cjcj island spike（Counter）：`spike/cjcj-island`（`f28574c`）——DOM 绑定 + JS 事件桥 + action；wasm gzip ~103KB；实测 1000 次同步 bump 5.5ms；新发现 cjcj #959（String 参数 + Option<foreign class> 返回 sema 错），并在 #956 补充「-O2 也丢 String 参数导出」。
-- [ ] 跟踪 cjcj #956 / #957 / #958 / #959；上游反馈等下个版本处理，修复前不把 wasm 放入发布链。
+- [ ] 跟踪 cjcj #956 / #957 / #958 / #959；0.0.8 已修复并验证 cjxt_shared 可编译为 wasm32-js，产品化（island）仍待评估，wasm 暂不进发布链。
 - [x] `docs/design.md` 顶部已加入 v1-design / host-bridge-design 链接。
 
 ## 9. 风险与应对

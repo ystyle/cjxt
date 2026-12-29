@@ -200,6 +200,12 @@ agent-browser eval "document.querySelector('p').textContent"  # 读取更新后�
 
 ## 代码总结
 
+### 2026-12-29 cjcj 0.0.8 与 cjxt_shared wasm 编译验证
+
+- cjcj **v0.0.8** 已发布；#956（-O2 丢 String @JSExport）、#957（foreign interface 参数）、#958（async String）、#959（String 参数 + Option<foreign class> 返回）均标记已修复。实测 `-O2` 导出 `String` 的 `@JSExport` 可编译并在 Node 运行返回正确结果。
+- 用 cjcj 0.0.8 wasm SDK + `cjcj-stdx-0.0.8-wasm` 将 `cjxt_shared`（不含 `signal_test.cj`）以 `--target=wasm32-js --output-type=dylib -O2` 编译通过：产出 `libcjxt_shared.wasm` 约 1.6MB、`cjxt_shared.cjo` 约 735KB。stdx 需要显式链接 `stdx.encoding.json.stream`、`stdx.encoding.json`、`stdx.serialization.serialization`。
+- `wasm32-js` 的 SDK 仍无 `std.reflect`；cjxt_shared 已不依赖它。本地 SDK 解压在 `.scratch/cjcj-0.0.8/cangjie`（未装入 cjvs store）。
+
 ### 2026-12-26 布局页面动态补丁丢外壳（页面 path 被记成空串）
 
 **现象**：示例站点 Counter 点 +1 后，页头/导航/布局全部消失，只剩计数器卡片；再刷新恢复。用 agent-browser 实测发现。
