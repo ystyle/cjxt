@@ -184,6 +184,27 @@ class ScaffoldTest {
         let tm = loadTemplateManifest(src, "minimal")
         @Expect(tm.isSome(), true)
     }
+
+    @TestCase
+    func dotFilesAreMaterialized() {
+        let files = HashMap<String, String>()
+        files.add("templates/demo/files/__dot__gitignore", "target\n")
+        files.add("templates/demo/files/src/main.cj", "package x\n")
+        files.add("features/ci/feature.toml", "name = \"ci\"\n")
+        files.add("features/ci/files/__dot__github/workflows/ci.yml", "name: ci\n")
+        let req = demoRequest()
+        req.features = ArrayList<String>(["ci"])
+        let res = buildPlan(MemorySource(files), req)
+        @Expect(res.ok, true)
+        var hasGitignore = false
+        var hasWorkflow = false
+        for (p in res.plans) {
+            if (p.path == ".gitignore") { hasGitignore = true }
+            if (p.path == ".github/workflows/ci.yml") { hasWorkflow = true }
+        }
+        @Expect(hasGitignore, true)
+        @Expect(hasWorkflow, true)
+    }
 }
 
 @Test

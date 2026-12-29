@@ -252,6 +252,23 @@ public func isSafeRelativePath(path: String): Bool {
 }
 
 /**
+ * cjpm bundle 会过滤点文件/点目录；模板里用 `__dot__` 前缀存放（如
+ * `__dot__gitignore`、`__dot__github`），生成时还原为 `.gitignore`、`.github`。
+ * 磁盘模板里若直接写真实点文件也原样保留。
+ */
+public func materializeTemplatePath(path: String): String {
+    let out = ArrayList<String>()
+    for (seg in path.split("/")) {
+        if (seg.startsWith("__dot__")) {
+            out.add("." + seg[7..seg.size])
+        } else {
+            out.add(seg)
+        }
+    }
+    String.join(out.toArray(), delimiter: "/")
+}
+
+/**
  * 计算要生成的文件：模板 files/ + 各特性 files/ 叠加，替换占位符，注入特性接入代码。
  * 不写盘、不改动文件系统，结果可被 dry-run 与测试直接断言。
  */
@@ -263,7 +280,7 @@ public func buildPlan(source: TemplateSource, req: ScaffoldRequest): PlanResult 
     let prefix = "templates/${req.templateName}/files/"
     for (p in all) {
         if (p.startsWith(prefix)) {
-            let rel = p[prefix.size..p.size]
+            let rel = materializeTemplatePath(p[prefix.size..p.size])
             if (rel.isEmpty()) { continue }
             if (!isSafeRelativePath(rel)) { return PlanResult.failure("非法模板文件路径：${rel}") }
             files.add(rel, source.readText(p))
@@ -285,7 +302,7 @@ public func buildPlan(source: TemplateSource, req: ScaffoldRequest): PlanResult 
         let fprefix = "features/${f}/files/"
         for (p in all) {
             if (p.startsWith(fprefix)) {
-                let rel = p[fprefix.size..p.size]
+                let rel = materializeTemplatePath(p[fprefix.size..p.size])
                 if (rel.isEmpty()) { continue }
                 if (!isSafeRelativePath(rel)) { return PlanResult.failure("非法特性文件路径：${rel}") }
                 if (files.contains(rel)) {

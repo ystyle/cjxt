@@ -1,6 +1,7 @@
 version = 0
 
 [requires]
-  tomlcj = {version = "1.0.1"}
-  embed = {version = "1.0.8"}
+  "ystyle::terminal" = {version = "0.1.0"}
   cjpminfo = {version = "1.2.1"}
+  embed = {version = "1.0.8"}
+  tomlcj = {version = "1.0.1"}
