@@ -1,10 +1,17 @@
-# 前端组件：JS 客户端组件与 wasm island
+# 前端组件
 
-> 轻量交互走 JS 客户端组件；需要本地状态 / 大数据虚拟滚动的走 wasm island。两者共用 VNode / Signal / action / patch。
+cjxt 有两条浏览器端扩展路径：**JS 客户端组件**和 **WASM 孤岛组件（wasm island）**。
+轻量交互走 JS 客户端组件；需要本地状态 / 大数据虚拟滚动 / Canvas 渲染的走 WASM 孤岛。两者共用 VNode / Signal / action / patch。
+
+> **命名说明**：WASM 孤岛组件来自 Islands Architecture（国内常译作孤岛架构/群岛架构），指静态页面中的交互孤岛。
+> 口语里也常被直白地称为 **WASM 客户端组件**——这个叫法很直观、好理解，但严格按架构含义来说不够准确。
+> 本文统一用 **WASM 孤岛组件（wasm island）**，后文简称 **WASM 孤岛**；代码/API 仍保留 `island`、`IslandNode`、`UseIslands`。
+
+**阅读顺序**：先看本页了解两条路径怎么选，再看 [JS 客户端组件教程](/docs/basics/client-component-tutorial) 或 [WASM 孤岛教程](/docs/basics/island-tutorial)。
 
 ## 两条路径总览
 
-| | JS 客户端组件 | wasm island |
+| | JS 客户端组件 | WASM 孤岛（wasm island） |
 |---|---|---|
 | 服务端节点 | `ClientComponentNode`（`@ClientComponent` 宏生成） | `IslandNode` |
 | 注册方式 | `window.__CJXT_COMPONENTS__[name]`，`UseComponent()` 通过 `App.addJS` 注入 | `window.CJXT.registerIsland(name, loader)`，`UseIslands()` 通过 `App.addIsland` 注册 |
@@ -21,17 +28,17 @@
 - 入口：`App.UseComponent()` 注入 `_componentCSS` / `_frontendJS` / `_floatingUIJS` / `_tooltipJS` / `_popoverJS` / `_popconfirmJS`。
 - 适合：DOM 交互简单、无需 wasm 体积的场景。
 
-## wasm island 组件
+## WASM 孤岛组件（wasm island）
 
 ### 编译前置：cjcj
 
-编写或重新编译 wasm island 需要 **cjcj**（第三方仓颉自举重写编译器，提供 `wasm32-js` 目标，不是官方工具链）：
+编写或重新编译 WASM 孤岛需要 **cjcj**（第三方仓颉自举重写编译器，提供 `wasm32-js` 目标，不是官方工具链）：
 
 - 仓库：<https://github.com/cjcj-dev/cjcj>
 - 发布页：<https://github.com/cjcj-dev/cjcj/releases>
 - 文档：<https://github.com/cjcj-dev/cjcj-docs>
 
-cjxt 内置的 `virtual-list` island 已带编译产物；只使用 `VirtualListIsland` / `TreeV2` / `SelectV2` / `TableV2` 时不需要自己安装 cjcj。
+cjxt 内置的 `virtual-list` 孤岛已带编译产物；只使用 `VirtualListIsland` / `TreeV2` / `SelectV2` / `TableV2` 时不需要自己安装 cjcj。
 
 ### 服务端
 
@@ -50,7 +57,7 @@ cjxt 内置的 `virtual-list` island 已带编译产物；只使用 `VirtualList
 - 每个 island 实例独立 wasm 模块实例（`?instance=N` 导入）；同一页面多个 island 并行工作。
 - 清理：`destroyIslandsIn` 接入所有移除路径（替换、删除、portal、换页），先取消 pending call 再 destroy。
 
-### 虚拟列表 island（当前 V2 共用）
+### 虚拟列表孤岛（当前 V2 共用）
 
 - 源码：`cjxt/islands/virtual_list/src/`（`dom.cj` + `virtual_list.cj`）；构建：`sh build.sh`。
 - 产物：`cjxt/public/islands/virtual-list.{js,mjs,wasm}`；`frontend.cj` 用 `@EmbedString/@EmbedBytes` 嵌入；wasm raw ~1.5MB / gzip ~437KB。
@@ -65,11 +72,11 @@ cjxt 内置的 `virtual-list` island 已带编译产物；只使用 `VirtualList
 | 类别 | 组件 | 前端机制 |
 |---|---|---|
 | 普通（EP 对齐） | `Select` / `Table` / `Tree` / `Transfer` | 纯服务端 VNode；**没有 virtualScroll** |
-| V2（虚拟滚动） | `TreeV2` / `SelectV2` / `TableV2` | 服务端 Cangjie 组件 + 共享 `virtual-list` wasm island |
+| V2（虚拟滚动） | `TreeV2` / `SelectV2` / `TableV2` | 服务端 Cangjie 组件 + 共享 `virtual-list` WASM 孤岛 |
 | 旧虚拟列表 | `VirtualList<T>` | 保留服务端窗口模式（legacy）；不迁移、不删 API |
 
 - 普通组件不要加 `virtualScroll`；EP 的虚拟化入口是 V2 组件。
-- `TreeV2`、`SelectV2`、`TableV2` 共用同一个 `virtual-list` island，不是每个组件各编译一份 wasm。
+- `TreeV2`、`SelectV2`、`TableV2` 共用同一个 `virtual-list` 孤岛，不是每个组件各编译一份 wasm。
 - 旧 `VirtualList<T>` 仍是服务端逐帧窗口更新，受网络往返影响可能出现空白帧；大列表推荐 V2/island。
 
 ## 接入方式
@@ -82,7 +89,7 @@ App()
 ```
 
 - 只使用 JS 客户端组件（Tooltip 等）时 `UseComponent()` 足够；使用 `TreeV2`/`SelectV2`/`TableV2`/`VirtualListIsland` 必须加 `UseIslands()`。
-- 自定义 island：在 `cjxt/islands/<name>/` 写 wasm 源码与构建脚本，`App.addIsland(...)` 注册，服务端组件用 `IslandNode(...).on(...)` 挂 action，浏览器端提供 `mount` 适配器。
+- 自定义 WASM 孤岛：在 `cjxt/islands/<name>/` 写 wasm 源码与构建脚本，`App.addIsland(...)` 注册，服务端组件用 `IslandNode(...).on(...)` 挂 action，浏览器端提供 `mount` 适配器。
 
 ## 验证与预算
 
@@ -96,4 +103,5 @@ App()
 ## 教程
 
 - [教程：写一个 JS 客户端组件](/docs/basics/client-component-tutorial)
-- [教程：使用与编写 wasm island](/docs/basics/island-tutorial)
+- [教程：使用与编写 WASM 孤岛](/docs/basics/island-tutorial)
+- [JS 客户端组件 API 参考](/docs/basics/client-components)

@@ -1,10 +1,12 @@
-# 教程：使用与编写 wasm island
+# 教程：使用与编写 WASM 孤岛
 
-wasm island 适合需要**浏览器本地状态**的组件：虚拟滚动、拖拽、展开/折叠、大量数据渲染。服务端只下发结构化 props，滚动和窗口计算在 wasm 内完成，只有业务事件才回服务端。
+WASM 孤岛组件（wasm island）适合需要**浏览器本地状态**的组件：虚拟滚动、拖拽、展开/折叠、大量数据渲染。服务端只下发结构化 props，滚动和窗口计算在 wasm 内完成，只有业务事件才回服务端。
+
+> 口语里也常被直白地称为 **WASM 客户端组件**——更直观好懂，但严格按 Islands Architecture 的含义来说不够准确；本文统一用 **WASM 孤岛**。
 
 ## 前置条件：cjcj
 
-**编写/重新编译自定义 wasm island 需要 cjcj**。cjcj 是第三方仓颉自举重写编译器，提供 `wasm32-js` 目标；它不是官方 Cangjie 工具链。
+**编写/重新编译自定义 WASM 孤岛需要 cjcj**。cjcj 是第三方仓颉自举重写编译器，提供 `wasm32-js` 目标；它不是官方 Cangjie 工具链。
 
 - 仓库：<https://github.com/cjcj-dev/cjcj>
 - 发布页：<https://github.com/cjcj-dev/cjcj/releases>
@@ -12,11 +14,11 @@ wasm island 适合需要**浏览器本地状态**的组件：虚拟滚动、拖�
 
 本教程使用 **cjcj v0.0.8** 的 wasm SDK。安装/激活后，`cjc --target=wasm32-js` 才能编译 `.wasm` + `.mjs`；官方工具链没有这个目标。
 
-注意：**只使用内置 `VirtualListIsland` / `TreeV2` / `SelectV2` / `TableV2` 时不需要安装 cjcj**——cjxt 已经内置编译好的 `virtual-list.{wasm,mjs,js}`。只有修改 wasm 源码或编写新的 island 才需要 cjcj。
+注意：**只使用内置 `VirtualListIsland` / `TreeV2` / `SelectV2` / `TableV2` 时不需要安装 cjcj**——cjxt 已经内置编译好的 `virtual-list.{wasm,mjs,js}`。只有修改 wasm 源码或编写新的 WASM 孤岛才需要 cjcj。
 
 ## 方式一：直接用内置 VirtualListIsland
 
-大多数业务不需要自己写 wasm。cjxt 已经内置 `virtual-list` island，直接组合 `VirtualListIsland` + `VirtualRow` 即可。
+大多数业务不需要自己写 wasm。cjxt 已经内置 `virtual-list` 孤岛，直接组合 `VirtualListIsland` + `VirtualRow` 即可。
 
 ```cangjie
 import cjxt.*
@@ -39,7 +41,7 @@ let list = VirtualListIsland(Signal<ArrayList<VirtualRow>>(rows))
     })
 ```
 
-应用入口必须注册 island 资产：
+应用入口必须注册孤岛资产：
 
 ```cangjie
 App()
@@ -70,9 +72,9 @@ App()
 
 `VirtualListIsland.onToggle(...)` 接收 `toggle` action，适合 TreeV2 这种树形组件。
 
-## 方式二：编写自己的 wasm island
+## 方式二：编写自己的 WASM 孤岛
 
-下面从零写一个最小 `Counter` island：按钮在浏览器本地计数，同时把变化回传给服务端。
+下面从零写一个最小 `Counter` 孤岛：按钮在浏览器本地计数，同时把变化回传给服务端。
 
 ### 1. 目录与 wasm 源码
 
@@ -350,5 +352,5 @@ CounterIsland(count.get()).onChanged({ ctx =>
 ## 什么时候用哪种？
 
 - 轻量交互（Tooltip/Popover/按钮）→ JS 客户端组件。
-- 本地状态 + 大数据（虚拟滚动/表格/树/拖拽）→ wasm island。
+- 本地状态 + 大数据（虚拟滚动/表格/树/拖拽）→ WASM 孤岛。
 - 只是展示数据 → 服务端 VNode，不需要前端组件。

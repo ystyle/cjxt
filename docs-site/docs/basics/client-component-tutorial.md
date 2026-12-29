@@ -134,5 +134,5 @@ App()
 
 ## 6. 什么时候不要用 JS 客户端组件
 
-- 需要本地保存大量状态、滚动窗口、复杂列表渲染 → 用 [wasm island 教程](/docs/basics/island-tutorial)。
+- 需要本地保存大量状态、滚动窗口、复杂列表渲染 → 用 [WASM 孤岛教程](/docs/basics/island-tutorial)。
 - 只做纯展示、无交互 → 直接用服务端 VNode，不必引入客户端组件。

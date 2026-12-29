@@ -1,4 +1,6 @@
-# 客户端组件（Client Component）
+# JS 客户端组件（参考）
+
+> 本页是 JS 客户端组件的 API/宏参考；入门教程见 [教程：写一个 JS 客户端组件](/docs/basics/client-component-tutorial)，两条前端路径总览见 [前端组件](/docs/basics/frontend-components)。
 
 对于需要前端实时交互的组件（Tooltip、Popover、富文本编辑器、图表等），纯服务端驱动难以实现。cjxt 提供 `@ClientComponent` 宏，允许用仓颉定义组件接口，自动生成代理类，在前端渲染 DOM。
 
@@ -182,10 +184,10 @@ CJXT.registerComponent('MyComponent', class {
 
 `@EmbedString` 按包根目录解析路径（通过编译器 `-p` 参数定位），编译时自动找到 `public/js/components/` 下的文件，无需手动同步到 `examples/`。
 
-## 与 wasm island 共存
+## 与 WASM 孤岛共存
 
-JS 客户端组件适合轻量 DOM 交互；需要本地状态或大数据虚拟滚动时使用 wasm island（`IslandNode` + `window.CJXT.registerIsland`）。两者共存并共用 VNode / Signal / action / patch。
+JS 客户端组件适合轻量 DOM 交互；需要本地状态或大数据虚拟滚动时使用 WASM 孤岛（wasm island，`IslandNode` + `window.CJXT.registerIsland`）。两者共存并共用 VNode / Signal / action / patch。
 
-详见 [JS 客户端组件与 wasm island](/docs/basics/frontend-components)。
+详见 [前端组件](/docs/basics/frontend-components)。
 
 上手步骤见 [教程：写一个 JS 客户端组件](/docs/basics/client-component-tutorial)。
