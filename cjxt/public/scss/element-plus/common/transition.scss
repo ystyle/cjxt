@@ -176,3 +176,18 @@
       visibility 0s linear 0s;
   }
 }
+
+@keyframes cjxt-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.el-message,
+.el-notification {
+  animation: cjxt-fade-in getCssVar('transition-duration-fast')
+    getCssVar('transition-function-fast-bezier');
+}

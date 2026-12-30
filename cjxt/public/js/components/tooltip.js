@@ -111,7 +111,15 @@
         update(props) {}
         destroy(el) {
             if (this._cleanup) { this._cleanup(); this._cleanup = null; }
-            if (this._popper) this._popper.remove();
+            if (this._popper) {
+                const popper = this._popper;
+                this._popper = null;
+                if (window.CJXT && window.CJXT.transition && popper.style.display !== 'none') {
+                    window.CJXT.transition(popper, { mode: 'leave', onDone: () => popper.remove() });
+                } else {
+                    popper.remove();
+                }
+            }
         }
         });
         return true;

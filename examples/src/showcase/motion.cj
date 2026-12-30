@@ -11,6 +11,8 @@ let motionMessage = Signal<Bool>(false)
 let motionSelectValue = Signal<String>("a")
 
 public func demoMotion(st: ShowcaseState): Array<IComponent> {
+    let mq = MessageQueue(st.messageItems)
+    let nq = NotificationQueue(st.notificationItems)
     let rowStyle = "display:flex;gap:12px;flex-wrap:wrap;align-items:center"
     [
         demoSection("Tooltip / Popover / Popconfirm", [
@@ -37,6 +39,14 @@ public func demoMotion(st: ShowcaseState): Array<IComponent> {
                 Drawer([VNode("p", [text("Drawer 内容")])]).visible(motionDrawer).title("Drawer"),
                 MessageBox(motionMessage).title("提示").message("MessageBox 内容"),
             ], attrs: Some(HashMap<String, String>([("style", rowStyle)]))),
+        ]),
+        demoSection("Message / Notification", [
+            div([
+                Button("Message").onClick({ ctx => mq.success("Message 动效") }),
+                Button("Notification").onClick({ ctx => nq.success("通知", "Notification 动效") }),
+            ], attrs: Some(HashMap<String, String>([("style", rowStyle)]))),
+            MessageHost().bind(st.messageItems),
+            NotificationHost().bind(st.notificationItems),
         ]),
         demoSection("Select", [
             div([

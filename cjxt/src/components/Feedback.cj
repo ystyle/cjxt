@@ -81,7 +81,7 @@ public class MessageHost <: Component {
         let iconEl = VNode("span", [Icon(messageIcon(item.kind)).render()], attrs: Some(HashMap<String, String>([("class", "el-message__icon ${typeCls}")])))
         let content = VNode("p", [text(item.text)], attrs: Some(HashMap<String, String>([("class", "el-message__content"), ("style", "white-space:nowrap")])))
         let closeBtn = VNode("span", [Icon("close").render()], attrs: Some(HashMap<String, String>([("class", "el-message__closeBtn")])))
-        let attrs = HashMap<String, String>([("class", "el-message ${typeCls}"), ("role", "alert"), ("data-auto-dismiss", "3000"), ("data-id", item.id.toString())])
+        let attrs = HashMap<String, String>([("class", "el-message ${typeCls}"), ("role", "alert"), ("data-auto-dismiss", "3000"), ("data-id", item.id.toString()), ("data-cjxt-leave", "fade")])
         // EP scss 的 .el-message 本身 position:fixed（官方挂 body）——
         // 我们的架构是 host 容器 fixed + items 进流，用 relative 覆盖（同 Notification）
         attrs["style"] = "position:relative"
@@ -172,7 +172,7 @@ public class NotificationHost <: Component {
         let contentEl = VNode("div", [text(item.text)], attrs: Some(HashMap<String, String>([("class", "el-notification__content")])))
         let closeBtn = VNode("span", [Icon("close").render()], attrs: Some(HashMap<String, String>([("class", "el-notification__closeBtn")])))
         let group = VNode("div", [titleEl, contentEl], attrs: Some(HashMap<String, String>([("class", "el-notification__group")])))
-        let attrs = HashMap<String, String>([("class", "el-notification ${typeCls}"), ("data-auto-dismiss", "4500"), ("data-id", item.id.toString())])
+        let attrs = HashMap<String, String>([("class", "el-notification ${typeCls}"), ("data-auto-dismiss", "4500"), ("data-id", item.id.toString()), ("data-cjxt-leave", "fade")])
         // EP scss 的 .el-notification 本身 position:fixed（官方挂 body）——
         // 我们的架构是 host 容器 fixed + items 进流，这里用 relative 覆盖，否则
         // 双 fixed + 零宽容器会把通知推到视口外（x≈1264 不可见）
