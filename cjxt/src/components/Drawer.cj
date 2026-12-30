@@ -112,7 +112,8 @@ public class Drawer <: Component {
             drawerParts.add(VNode("div", this._footerContent, attrs: Some(HashMap<String, String>([("class", "el-drawer__footer")]))))
         }
 
-        let drawer = VNode("div", drawerParts.toArray(), attrs: Some(drawerAttrs))
+        let noop: ActionHandler = { ctx => PatchResult.ReRender }
+        let drawer = VNode("div", drawerParts.toArray(), attrs: Some(drawerAttrs)).onClick(noop)
 
         let content = ArrayList<IComponent>()
 
@@ -127,7 +128,8 @@ public class Drawer <: Component {
             ("class", "el-overlay-dialog"),
             ("style", "position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: ${nextZIndex()}; overflow: auto;")
         ])))
-        content.add(drawerWrapper)
+        let wrapper = if (this._closeOnClickModal) { drawerWrapper.onClick(this.closeAction()) } else { drawerWrapper }
+        content.add(wrapper)
 
         VNode("div", content.toArray(), attrs: Some(HashMap<String, String>([("class", "el-overlay-root"), ("data-cjxt-leave", "fade")])))
     }

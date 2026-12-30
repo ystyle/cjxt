@@ -95,7 +95,8 @@ public class Dialog <: Component {
             dialogParts.add(VNode("div", this._footerContent, attrs: Some(HashMap<String, String>([("class", "el-dialog__footer")]))))
         }
 
-        let dialog = VNode("div", dialogParts.toArray(), attrs: Some(dialogAttrs))
+        let noop: ActionHandler = { ctx => PatchResult.ReRender }
+        let dialog = VNode("div", dialogParts.toArray(), attrs: Some(dialogAttrs)).onClick(noop)
 
         // overlay（遮罩层）和 dialog 是兄弟节点，解决点击事件冒泡问题
         let overlayCls = if (this._modal) { "el-overlay" } else { "" }
@@ -113,7 +114,8 @@ public class Dialog <: Component {
             ("class", "el-overlay-dialog"),
             ("style", "position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: ${nextZIndex()}; overflow: auto;")
         ])))
-        content.add(dialogWrapper)
+        let wrapper = if (this._closeOnClickModal) { dialogWrapper.onClick(this.closeAction()) } else { dialogWrapper }
+        content.add(wrapper)
 
         VNode("div", content.toArray(), attrs: Some(HashMap<String, String>([("class", "el-overlay-root"), ("data-cjxt-leave", "fade")])))
     }
