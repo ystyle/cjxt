@@ -34,6 +34,15 @@ main() {
 
 `Charts.register(app)` 会注册图表孤岛资产和样式，应用不需要配置静态目录。
 
+也可以用脚手架直接创建图表示例：
+
+```shell
+create-cjxt-app my-app --template charts --yes
+cd my-app
+cjpm build
+./target/release/bin/main
+```
+
 ## 示例与源码
 
 - [cjxt-charts 仓库](https://atomgit.com/ystyle/cjxt-charts)
