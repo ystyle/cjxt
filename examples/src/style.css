@@ -68,3 +68,13 @@ select.input { appearance: auto; }
 .motion-page .demo-section-title { font-size: 15px; font-weight: 700; color: #111827; padding-left: 10px; border-left: 3px solid #4f46e5; }
 .motion-page .demo-content { gap: 14px; }
 .motion-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+/* 会话示例：单层卡片 + 信息区，不再嵌套 card 阴影 */
+.session-page { display: flex; flex-direction: column; gap: 16px; }
+.session-card { padding: 28px 32px; border: 1px solid #eef2f7; border-radius: 12px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06); margin-bottom: 0; }
+.session-card .card-title { font-size: 18px; margin-bottom: 18px; }
+.session-card .el-alert { margin: 12px 0; }
+.session-card > .row { margin: 18px 0 8px; gap: 10px; align-items: center; }
+.session-info { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; margin: 16px 0; background: #f8fafc; border: 1px solid #eef2f7; border-radius: 8px; }
+.session-info .row { align-items: center; gap: 12px; }
+.session-desc { line-height: 1.7; margin-top: 12px; color: #6b7280; }

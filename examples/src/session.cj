@@ -309,7 +309,7 @@ class SessionHomePage <: Component {
                     .description("HTTP 首屏没有凭据（token 在前端 localStorage），所以一定按「未登录」渲染；WS 连上并校验令牌后，框架会按新上下文就地重渲一次。下面是渲染期读 SessionContext（接口）的结果：")
                     .kind(AlertKind2.Info)
                     .showIcon(),
-                div(sessionRows.toArray(), attrs: Some(HashMap<String, String>([("class", cls("card"))]))),
+                div(sessionRows.toArray(), attrs: Some(HashMap<String, String>([("class", cls("session-info"))]))),
                 div(actions.toArray(), attrs: Some(HashMap<String, String>([("class", cls("row"))]))),
                 Alert()
                     .title("操作反馈")
@@ -317,8 +317,8 @@ class SessionHomePage <: Component {
                     .kind(notice.noticeAlertKind())
                     .showIcon(),
                 div([text("受保护页：/session/profile（页面守卫 requireLogin）；操作级校验在服务端 handler 里，UI 只隐藏按钮。")], attrs: Some(HashMap<String, String>([("class", cls("desc"))]))),
-            ], attrs: Some(HashMap<String, String>([("class", cls("card"))]))),
-        ], attrs: Some(HashMap<String, String>([("class", cls("container"))])))
+            ], attrs: Some(HashMap<String, String>([("class", cls("card") + " " + cls("session-card"))]))),
+        ], attrs: Some(HashMap<String, String>([("class", cls("session-page"))])))
     }
 }
 
@@ -412,8 +412,8 @@ class SessionLoginPage <: Component {
                     .description(s.notice.get())
                     .kind(s.noticeAlertKind())
                     .showIcon(),
-            ], attrs: Some(HashMap<String, String>([("class", cls("card"))]))),
-        ], attrs: Some(HashMap<String, String>([("class", cls("container"))])))
+            ], attrs: Some(HashMap<String, String>([("class", cls("card") + " " + cls("session-card"))]))),
+        ], attrs: Some(HashMap<String, String>([("class", cls("session-page"))])))
     }
 }
 
@@ -512,7 +512,7 @@ class SessionProfilePage <: Component {
                     .description("@Page[\"/session/profile\", \"个人中心\", requireLogin]：未登录访问会被守卫拦到登录页；刷新页面时 HTTP 阶段没有凭据，先渲染登录页占位，WS 带上令牌校验通过后由框架重新渲染本页。")
                     .kind(AlertKind2.Success)
                     .showIcon(),
-                div(rows.toArray(), attrs: Some(HashMap<String, String>([("class", cls("card"))]))),
+                div(rows.toArray(), attrs: Some(HashMap<String, String>([("class", cls("session-info"))]))),
                 div(actions.toArray(), attrs: Some(HashMap<String, String>([("class", cls("row"))]))),
                 Alert()
                     .title("操作反馈（服务端权威）")
@@ -520,7 +520,7 @@ class SessionProfilePage <: Component {
                     .kind(notice.noticeAlertKind())
                     .showIcon(),
                 div([text("按角色裁剪的操作按钮：${gatedCount} 个；「模拟越权调用」按钮对所有角色可见，用来验证服务端二次校验（viewer 点击会被拒绝）。")], attrs: Some(HashMap<String, String>([("class", cls("desc"))]))),
-            ], attrs: Some(HashMap<String, String>([("class", cls("card"))]))),
-        ], attrs: Some(HashMap<String, String>([("class", cls("container"))])))
+            ], attrs: Some(HashMap<String, String>([("class", cls("card") + " " + cls("session-card"))]))),
+        ], attrs: Some(HashMap<String, String>([("class", cls("session-page"))])))
     }
 }
