@@ -1756,7 +1756,14 @@ class CangjieUI {
                         if (oldComp && typeof oldComp.destroy === 'function') oldComp.destroy(old);
                         this.disposeTeleports(slot);
                         const newEl = this.createNode(p.tree, parentEl);
-                        if (newEl) parentEl.replaceChild(newEl, slot);
+                        if (newEl) {
+                            if (!slot.__cjxtTeleportTarget && old.hasAttribute('data-cjxt-leave')) {
+                                parentEl.insertBefore(newEl, slot);
+                                this.removeWithLeave(old);
+                            } else {
+                                parentEl.replaceChild(newEl, slot);
+                            }
+                        }
                     }
                 }
             }
