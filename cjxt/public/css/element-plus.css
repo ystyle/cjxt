@@ -11449,6 +11449,18 @@
   --el-dropdown-menuItem-hover-fill: var(--el-color-primary-light-9);
   --el-dropdown-menuItem-hover-color: var(--el-color-primary);
   --el-dropdown-menu-index: 10;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier), transform var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier), visibility 0s linear var(--el-transition-duration-fast);
+}
+.el-dropdown__popper.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition: opacity var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier), transform var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier), visibility 0s linear 0s;
 }
 .el-dropdown__popper.el-popper {
   background: var(--el-bg-color-overlay);

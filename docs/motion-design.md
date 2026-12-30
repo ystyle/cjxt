@@ -286,3 +286,13 @@ if (document.startViewTransition) {
 - `ClientComponent.destroy` 是否正式支持 Promise，还是另加 `leave` 生命周期；
 - 浮层是统一改为持久节点，还是按组件分别选择客户端管理；
 - 是否需要为动效增加组件级 `duration` prop（首版不做，统一走 CSS 变量）。
+
+## 12. 当前落地状态（2026-12-30）
+
+- 已增加 `prefers-reduced-motion` 全局降级；
+- 已增加 `CJXT.transition` helper（enter/leave、取消、超时兜底、reduced-motion）；
+- Tooltip / Popover / Popconfirm 已接入 EP `el-fade-in-*` 过渡；
+- Dropdown 改为持久节点 + `is-open` 状态类，使用 CSS opacity/transform 过渡；
+- 修复首屏客户端组件注册顺序：先 flush pending，再 init 渲染首屏；
+- 后续仍待处理：Dialog / Drawer / MessageBox 的关闭动画，Select / DatePicker / TimePicker / Cascader 面板，VirtualList 与页面切换。
+

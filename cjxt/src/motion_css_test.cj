@@ -13,5 +13,7 @@ public class MotionCssTest {
         @Expect(_componentCSS.contains(".el-zoom-in-center-enter-active"), true)
         @Expect(_componentCSS.contains("prefers-reduced-motion: reduce"), true)
         @Expect(_componentCSS.contains("transition-duration: 0.01ms !important"), true)
+        @Expect(_componentCSS.contains(".el-dropdown__popper"), true)
+        @Expect(_componentCSS.contains(".el-dropdown__popper.is-open"), true)
     }
 }

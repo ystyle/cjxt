@@ -57,6 +57,26 @@ $dropdown-divider-width: 1px !default;
   @include e(popper) {
     @include set-component-css-var('dropdown', $dropdown);
 
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-4px);
+    transition:
+      opacity getCssVar('transition-duration-fast') getCssVar('transition-function-fast-bezier'),
+      transform getCssVar('transition-duration-fast') getCssVar('transition-function-fast-bezier'),
+      visibility 0s linear getCssVar('transition-duration-fast');
+
+    &.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+      transition:
+        opacity getCssVar('transition-duration-fast') getCssVar('transition-function-fast-bezier'),
+        transform getCssVar('transition-duration-fast') getCssVar('transition-function-fast-bezier'),
+        visibility 0s linear 0s;
+    }
+
     // using attributes selector to override
 
     @include picker-popper(
