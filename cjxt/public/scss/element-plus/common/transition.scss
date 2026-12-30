@@ -153,3 +153,26 @@
   animation: cjxt-pop-in getCssVar('transition-duration-fast')
     getCssVar('transition-function-fast-bezier');
 }
+
+.el-picker__popper[data-cjxt-time-panel] {
+  animation: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition:
+    opacity getCssVar('transition-duration-fast') getCssVar('transition-function-fast-bezier'),
+    transform getCssVar('transition-duration-fast') getCssVar('transition-function-fast-bezier'),
+    visibility 0s linear getCssVar('transition-duration-fast');
+
+  &.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+    transition:
+      opacity getCssVar('transition-duration-fast') getCssVar('transition-function-fast-bezier'),
+      transform getCssVar('transition-duration-fast') getCssVar('transition-function-fast-bezier'),
+      visibility 0s linear 0s;
+  }
+}

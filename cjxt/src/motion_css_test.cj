@@ -17,5 +17,6 @@ public class MotionCssTest {
         @Expect(_componentCSS.contains(".el-dropdown__popper.is-open"), true)
         @Expect(_componentCSS.contains("@keyframes cjxt-pop-in"), true)
         @Expect(_componentCSS.contains(".el-select__popper"), true)
+        @Expect(_componentCSS.contains("data-cjxt-time-panel"), true)
     }
 }

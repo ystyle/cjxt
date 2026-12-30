@@ -136,11 +136,12 @@ public class TimePicker <: Component {
         let footer = VNode("div", [cancelBtn, confirmBtn], attrs: Some(HashMap<String, String>([("class", "el-time-panel__footer")])))
 
         let panel = VNode("div", [content, footer], attrs: Some(HashMap<String, String>([("class", "el-time-panel")])))
-        let visible = if (isOpen) { "position:absolute;top:100%;left:0;z-index:1000;margin-top:4px" } else { "position:absolute;top:100%;left:0;z-index:1000;margin-top:4px;display:none" }
+        let popperCls = if (isOpen) { "el-picker__popper el-popper is-open" } else { "el-picker__popper el-popper" }
         VNode("div", [panel], attrs: Some(HashMap<String, String>([
-            ("class", "el-picker__popper el-popper"),
-            ("style", visible),
+            ("class", popperCls),
+            ("style", "position:absolute;top:100%;left:0;z-index:1000;margin-top:4px"),
             ("data-cjxt-teleport", "anchor"),
+            ("data-cjxt-time-panel", "1"),
         ])))
     }
 

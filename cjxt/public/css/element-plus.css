@@ -270,6 +270,22 @@
   animation: cjxt-pop-in var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier);
 }
 
+.el-picker__popper[data-cjxt-time-panel] {
+  animation: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: opacity var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier), transform var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier), visibility 0s linear var(--el-transition-duration-fast);
+}
+.el-picker__popper[data-cjxt-time-panel].is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition: opacity var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier), transform var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier), visibility 0s linear 0s;
+}
+
 .el-icon--right {
   margin-left: 5px;
 }
