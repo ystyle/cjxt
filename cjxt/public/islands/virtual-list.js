@@ -65,7 +65,28 @@ export async function mount(container, props, bridge) {
   return {
     update(nextProps) {
       if (!instances.has(instanceId)) return;
+      const before = new Map();
+      container.querySelectorAll('.cjxt-vlist-row[data-key]').forEach((row) => {
+        before.set(row.getAttribute('data-key'), row.getBoundingClientRect());
+      });
       api.islandUpdate(instanceId, JSON.stringify(nextProps || {}));
+      const raf = window.requestAnimationFrame || ((fn) => setTimeout(fn, 16));
+      raf(() => {
+        if (!instances.has(instanceId)) return;
+        container.querySelectorAll('.cjxt-vlist-row[data-key]').forEach((row) => {
+          const old = before.get(row.getAttribute('data-key'));
+          if (!old) return;
+          const now = row.getBoundingClientRect();
+          const dy = old.top - now.top;
+          if (Math.abs(dy) < 1) return;
+          row.style.transition = 'none';
+          row.style.translate = '0 ' + dy + 'px';
+          raf(() => {
+            row.style.transition = '';
+            row.style.translate = '';
+          });
+        });
+      });
     },
     destroy() {
       for (const h of entry.listeners.splice(0)) {

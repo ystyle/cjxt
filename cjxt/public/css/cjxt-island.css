@@ -4,7 +4,7 @@
 .cjxt-vlist-spacer { flex: 0 0 auto; }
 @keyframes cjxt-vlist-row-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
 
-.cjxt-vlist-row { box-sizing: border-box; display: flex; align-items: center; padding: 0 10px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color var(--el-transition-duration-fast, 0.2s) var(--el-transition-function-fast-bezier, ease), color var(--el-transition-duration-fast, 0.2s) var(--el-transition-function-fast-bezier, ease); animation: cjxt-vlist-row-in var(--el-transition-duration-fast, 0.2s) var(--el-transition-function-fast-bezier, ease); }
+.cjxt-vlist-row { box-sizing: border-box; display: flex; align-items: center; padding: 0 10px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color var(--el-transition-duration-fast, 0.2s) var(--el-transition-function-fast-bezier, ease), color var(--el-transition-duration-fast, 0.2s) var(--el-transition-function-fast-bezier, ease), translate var(--el-transition-duration-fast, 0.2s) var(--el-transition-function-fast-bezier, ease); animation: cjxt-vlist-row-in var(--el-transition-duration-fast, 0.2s) var(--el-transition-function-fast-bezier, ease); }
 .cjxt-vlist-toggle { flex: 0 0 auto; width: 14px; text-align: center; cursor: pointer; user-select: none; }
 .cjxt-vlist-label { overflow: hidden; text-overflow: ellipsis; }
 .cjxt-vlist-row:hover { background: var(--el-fill-color-light, #f5f7fa); }

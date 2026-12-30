@@ -237,6 +237,7 @@ func renderView(): Unit {
         if (r.selected || i == selectedIndex) { cls = cls + " is-selected" }
         row.className = cls
         row.setAttribute("data-index", i.toString())
+        row.setAttribute("data-key", r.key)
         let pad = if (r.paddingLeft >= 0) { r.paddingLeft } else {
             let indentPx = if (r.indentPx >= 0) { r.indentPx } else { r.indent * 16 }
             10 + indentPx

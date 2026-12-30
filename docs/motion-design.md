@@ -300,7 +300,7 @@ if (document.startViewTransition) {
 - TimePicker 持久面板改为 `is-open` 状态类，使用 opacity/transform/visibility 过渡；
 - Tooltip / Popover / Popconfirm 的 `destroy` 也会播放 popper leave；
 - Message / Notification 条目标记 `data-cjxt-leave` 并增加淡入动画；
-- VirtualList 行增加 hover/选中背景与颜色过渡，以及行进入淡入动画（reduced-motion 下关闭）；
+- VirtualList 行增加 hover/选中背景与颜色过渡，以及行进入淡入动画（reduced-motion 下关闭）；行节点增加 `data-key`，数据更新后由 JS 做 FLIP 重排；
 - Collapse 过渡改用 `.cjxt-collapse-wrap` 类与 `--el-transition-duration` token，不再写内联 transition。
 - `loadNewPage` 在支持 View Transitions API 且未启用 reduced-motion 时使用 `document.startViewTransition`，否则直接切换；旧/新 root 的动画时长与缓动复用 `--el-transition-*` token；
 - 已补 InputNumber / Tag / Pagination / Dropdown 菜单项 / Select 下拉项的 CSS 状态过渡；Table 启用 EP 行过渡 class；Collapse 内联过渡改用 `--el-transition-duration` token。
