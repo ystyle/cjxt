@@ -7,12 +7,12 @@
 ## 安装
 
 ```shell
-cjpm install ystyle::create_cjxt_app --name create-cjxt-app
+cjpm install ystyle::create_cjxt_app-0.1.2 --name create-cjxt-app
 # 或从源码安装
 cjpm install --path <本仓>/create-cjxt-app --root ~/.cjpm --name create-cjxt-app
 ```
 
-> 模块名必须是合法标识符（只能叫 `create_cjxt_app`），不能含连字符；`build.cj` 的
+> 版本号写具体版本（当前为 `0.1.2`），不要省略。模块名必须是合法标识符（只能叫 `create_cjxt_app`），不能含连字符；`build.cj` 的
 > `post-build` 钩子会额外产出 `create-cjxt-app` 别名产物，安装时用 `--name create-cjxt-app`
 > 选取它（与 `cjpm-ws` 同一套做法）。
 

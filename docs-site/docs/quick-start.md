@@ -19,10 +19,10 @@ export CANGJIE_STDX_PATH="/path/to/stdx/版本号/平台/static/stdx"
 ## 安装脚手架
 
 ```bash
-cjpm install ystyle::create_cjxt_app --name create-cjxt-app
+cjpm install ystyle::create_cjxt_app-0.1.2 --name create-cjxt-app
 ```
 
-> 仓颉包名不能包含连字符，源码包名是 `ystyle::create_cjxt_app`；`--name create-cjxt-app` 指定安装后的命令名。
+> 仓颉包名不能包含连字符，源码包名是 `ystyle::create_cjxt_app`；`--name create-cjxt-app` 指定安装后的命令名。版本号写具体版本（当前为 `0.1.2`），不要省略。
 
 ## 创建项目
 
