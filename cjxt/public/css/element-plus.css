@@ -4320,6 +4320,7 @@
   background-color: var(--el-tag-bg-color);
   border-color: var(--el-tag-border-color);
   color: var(--el-tag-text-color);
+  transition: background-color var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier), border-color var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier), color var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier);
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -4379,6 +4380,7 @@
 .el-tag .el-tag__close {
   flex-shrink: 0;
   color: var(--el-tag-text-color);
+  transition: color var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier), background-color var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier);
 }
 .el-tag .el-tag__close:hover {
   color: var(--el-color-white);
@@ -5150,6 +5152,7 @@
   cursor: pointer;
   font-size: 13px;
   user-select: none;
+  transition: color var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier), background-color var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier);
 }
 .el-input-number__increase:hover, .el-input-number__decrease:hover {
   color: var(--el-color-primary);
@@ -6056,6 +6059,7 @@
   line-height: 34px;
   box-sizing: border-box;
   cursor: pointer;
+  transition: background-color var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier), color var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier);
 }
 .el-select-dropdown__item.is-hovering {
   background-color: var(--el-fill-color-light);
@@ -9225,6 +9229,7 @@
   cursor: pointer;
   text-align: center;
   box-sizing: border-box;
+  transition: color var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier), background-color var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier);
 }
 .el-pagination .btn-prev *,
 .el-pagination .btn-next * {
@@ -9416,6 +9421,7 @@
   cursor: pointer;
   text-align: center;
   box-sizing: border-box;
+  transition: color var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier), background-color var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier);
 }
 .el-pager li * {
   pointer-events: none;
@@ -11600,6 +11606,7 @@
   color: var(--el-text-color-regular);
   cursor: pointer;
   outline: none;
+  transition: background-color var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier), color var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier);
 }
 .el-dropdown-menu__item:not(.is-disabled):hover, .el-dropdown-menu__item:not(.is-disabled):focus {
   background-color: var(--el-dropdown-menuItem-hover-fill);

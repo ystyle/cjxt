@@ -313,7 +313,7 @@ public class Table<T> <: Component {
         if (this._fit) { cls = "${cls} el-table--fit" }
         if (!this._showHeader) { cls = "${cls} el-table__header-hidden" }
         if (this._highlight) { cls = "${cls} el-table--highlight-current-row" }
-        cls = "${cls} el-table--enable-row-hover el-table--layout-fixed"
+        cls = "${cls} el-table--enable-row-hover el-table--enable-row-transition el-table--layout-fixed"
 
         var style = ""
         if (this._height != "") { style = "height: ${this._height}" }

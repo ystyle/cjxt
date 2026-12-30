@@ -189,6 +189,8 @@ $dropdown-menu-padding-vertical: map.merge(
     color: getCssVar('text-color', 'regular');
     cursor: pointer;
     outline: none;
+    transition: background-color getCssVar('transition-duration-fast') getCssVar('transition-function-fast-bezier'),
+      color getCssVar('transition-duration-fast') getCssVar('transition-function-fast-bezier');
     &:not(.is-disabled):hover,
     &:not(.is-disabled):focus {
       background-color: getCssVar('dropdown-menuItem-hover-fill');

@@ -68,6 +68,10 @@ $tag-icon-span-gap: map.merge(
   border-color: getCssVar('tag-border-color');
   color: getCssVar('tag-text-color');
 
+  transition: background-color getCssVar('transition-duration-fast') getCssVar('transition-function-fast-bezier'),
+    border-color getCssVar('transition-duration-fast') getCssVar('transition-function-fast-bezier'),
+    color getCssVar('transition-duration-fast') getCssVar('transition-function-fast-bezier');
+
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -97,6 +101,9 @@ $tag-icon-span-gap: map.merge(
   .#{$namespace}-tag__close {
     flex-shrink: 0;
     color: getCssVar('tag', 'text-color');
+
+    transition: color getCssVar('transition-duration-fast') getCssVar('transition-function-fast-bezier'),
+      background-color getCssVar('transition-duration-fast') getCssVar('transition-function-fast-bezier');
 
     &:hover {
       color: getCssVar('color-white');

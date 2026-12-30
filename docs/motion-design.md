@@ -297,7 +297,8 @@ if (document.startViewTransition) {
 - Select / DatePicker / Cascader 面板标记 `data-cjxt-leave`，并复用 pop-in 进入动画；
 - TimePicker 持久面板改为 `is-open` 状态类，使用 opacity/transform/visibility 过渡；
 - VirtualList 行增加 hover/选中背景与颜色过渡；
-- `loadNewPage` 在支持 View Transitions API 且未启用 reduced-motion 时使用 `document.startViewTransition`，否则直接切换。
+- `loadNewPage` 在支持 View Transitions API 且未启用 reduced-motion 时使用 `document.startViewTransition`，否则直接切换；
+- 已补 InputNumber / Tag / Pagination / Dropdown 菜单项 / Select 下拉项的 CSS 状态过渡；Table 启用 EP 行过渡 class；Collapse 内联过渡改用 `--el-transition-duration` token。
 - 修复首屏客户端组件注册顺序：先 flush pending，再 init 渲染首屏；
 - 后续仍待处理：Dialog / Drawer / MessageBox 的关闭动画，Select / DatePicker / TimePicker / Cascader 面板，VirtualList 与页面切换。
 

@@ -20,5 +20,10 @@ public class MotionCssTest {
         @Expect(_componentCSS.contains("data-cjxt-time-panel"), true)
         @Expect(_islandCSS.contains(".cjxt-vlist-row"), true)
         @Expect(_islandCSS.contains("transition: background-color"), true)
+        @Expect(_componentCSS.contains(".el-input-number__increase"), true)
+        @Expect(_componentCSS.contains(".el-tag"), true)
+        @Expect(_componentCSS.contains(".el-pagination"), true)
+        @Expect(_componentCSS.contains(".el-dropdown-menu__item"), true)
+        @Expect(_componentCSS.contains(".el-select-dropdown__item"), true)
     }
 }
