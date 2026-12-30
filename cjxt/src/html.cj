@@ -64,6 +64,7 @@ public func generateHtmlShell(
     for (url in extraJS) {
         jsHtml = "${jsHtml}        <script src=\"${url}\"></script>\n"
     }
+    let bodyAttr = if (config.motion) { "" } else { " data-cjxt-motion=\"off\"" }
     """
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -75,7 +76,7 @@ ${headTags(config, extraCSS: extraCSS)}    <style>
         body { font-family: ${config.fontFamily}; }
     </style>
 </head>
-<body>
+<body${bodyAttr}>
     <div id="app"></div>
 ${scriptTags(config)}${jsHtml}${initialTreeScript(initialTree, nonce: nonce)}    <script${nonceAttr(nonce)}>
         var ui = new CangjieUI(document.getElementById('app'), "${sessionId}", window.__CJXT_INITIAL_TREE__ || null);
@@ -120,6 +121,7 @@ public func generateSelfContainedShell(
     if (bootstrap != "") {
         bootHtml = "    <script>\n${escapeInlineScript(bootstrap)}\n    </script>\n"
     }
+    let bodyAttr = if (config.motion) { "" } else { " data-cjxt-motion=\"off\"" }
     """
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -132,7 +134,7 @@ ${cssHtml}    <style>
         body { font-family: ${config.fontFamily}; }
     </style>
 </head>
-<body>
+<body${bodyAttr}>
     <div id="app"></div>
 ${jsHtml}${initialTreeScript(initialTree)}${bootHtml}</body>
 </html>

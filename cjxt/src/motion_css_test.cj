@@ -28,5 +28,8 @@ public class MotionCssTest {
         @Expect(_componentCSS.contains(".el-select-dropdown__item"), true)
         @Expect(_componentCSS.contains("::view-transition-old(root)"), true)
         @Expect(_componentCSS.contains(".cjxt-collapse-wrap"), true)
+        @Expect(_componentCSS.contains("[data-cjxt-motion=off]"), true)
+        @Expect(generateHtmlShell("sid", config: AppConfig(motion: false)).contains("data-cjxt-motion=\"off\""), true)
+        @Expect(generateHtmlShell("sid", config: AppConfig()).contains("data-cjxt-motion=\"off\""), false)
     }
 }

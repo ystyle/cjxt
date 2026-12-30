@@ -99,6 +99,8 @@ Dropdown 和 TimePicker 使用持久节点 + 状态类：
 
 JS helper 也会检测同一个媒体查询，避免只依赖 CSS。
 
+应用也可以通过 `AppConfig(motion: false)` 全局关闭动效：页面 body 会带 `data-cjxt-motion="off"`，CSS 与 JS helper 同时降级。
+
 ## 当前覆盖
 
 - Tooltip / Popover / Popconfirm

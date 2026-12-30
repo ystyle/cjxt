@@ -472,8 +472,7 @@ class CangjieUI {
             }
             this.send({ type: 'ack', event: 'mount', sessionId: this.sessionId });
         };
-        const reduced = typeof window.matchMedia === 'function' &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const reduced = this.motionDisabled();
         const canTransition = this._hasRendered &&
             typeof document.startViewTransition === 'function' && !reduced;
         this._hasRendered = true;
@@ -1047,6 +1046,14 @@ class CangjieUI {
         window.__CJXT_COMPONENTS__[name] = compClass;
     }
 
+    motionDisabled() {
+        if (typeof document !== 'undefined' && document.body &&
+            document.body.getAttribute('data-cjxt-motion') === 'off') {
+            return true;
+        }
+        return typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
     transition(el, options) {
         if (!el) return;
         const opts = options || {};
@@ -1057,8 +1064,7 @@ class CangjieUI {
             el.__cjxtTransitionCancel();
             el.__cjxtTransitionCancel = null;
         }
-        const reduced = typeof window.matchMedia === 'function' &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const reduced = this.motionDisabled();
         const enterActive = opts.enterClass || 'el-fade-in-enter-active';
         const enterFrom = opts.enterFromClass || 'el-fade-in-enter-from';
         const leaveActive = opts.leaveClass || 'el-fade-in-leave-active';
@@ -1435,8 +1441,7 @@ class CangjieUI {
             if (el.parentNode) el.parentNode.removeChild(el);
             return;
         }
-        const reduced = typeof window.matchMedia === 'function' &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const reduced = this.motionDisabled();
         if (reduced || !el.isConnected) {
             if (el.parentNode) el.parentNode.removeChild(el);
             return;
