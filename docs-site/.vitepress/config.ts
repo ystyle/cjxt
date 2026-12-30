@@ -51,6 +51,7 @@ export default defineConfig({
             { text: 'Drawer 抽屉', link: '/docs/components/drawer' },
             { text: 'Form 表单', link: '/docs/components/form' },
             { text: '数据展示', link: '/docs/components/data-display' },
+            { text: '图表（cjxt-charts）', link: '/docs/components/charts' },
           ],
         },
         {
