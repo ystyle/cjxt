@@ -460,16 +460,28 @@ class CangjieUI {
         return document.createElement(type);
     }
     loadNewPage(msg) {
-        this.tree = msg.tree;
-        this.disposeTeleports(this.container);
-        this.container.innerHTML = '';
-        this.renderTree(this.tree, this.container);
-        this.repositionTeleports();
-        this.tabsBarAll();
-        if (msg.path) {
-            this.pushHistory(msg.path);
+        const apply = () => {
+            this.tree = msg.tree;
+            this.disposeTeleports(this.container);
+            this.container.innerHTML = '';
+            this.renderTree(this.tree, this.container);
+            this.repositionTeleports();
+            this.tabsBarAll();
+            if (msg.path) {
+                this.pushHistory(msg.path);
+            }
+            this.send({ type: 'ack', event: 'mount', sessionId: this.sessionId });
+        };
+        const reduced = typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const canTransition = this._hasRendered &&
+            typeof document.startViewTransition === 'function' && !reduced;
+        this._hasRendered = true;
+        if (canTransition) {
+            document.startViewTransition(apply);
+        } else {
+            apply();
         }
-        this.send({ type: 'ack', event: 'mount', sessionId: this.sessionId });
     }
 
     // 写地址栏。**必须容忍失败**：`file://` 页面的 origin 是 `null`，
