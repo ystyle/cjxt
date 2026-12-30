@@ -2,7 +2,9 @@
 .cjxt-vlist { position: relative; overflow-y: auto; box-sizing: border-box; border: 1px solid var(--el-border-color, #dcdfe6); border-radius: 4px; background: var(--el-bg-color, #fff); color: var(--el-text-color-regular, #606266); font-size: 14px; outline: none; }
 .cjxt-vlist:focus { border-color: var(--el-color-primary, #409eff); }
 .cjxt-vlist-spacer { flex: 0 0 auto; }
-.cjxt-vlist-row { box-sizing: border-box; display: flex; align-items: center; padding: 0 10px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color var(--el-transition-duration-fast, 0.2s) var(--el-transition-function-fast-bezier, ease), color var(--el-transition-duration-fast, 0.2s) var(--el-transition-function-fast-bezier, ease); }
+@keyframes cjxt-vlist-row-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+
+.cjxt-vlist-row { box-sizing: border-box; display: flex; align-items: center; padding: 0 10px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color var(--el-transition-duration-fast, 0.2s) var(--el-transition-function-fast-bezier, ease), color var(--el-transition-duration-fast, 0.2s) var(--el-transition-function-fast-bezier, ease); animation: cjxt-vlist-row-in var(--el-transition-duration-fast, 0.2s) var(--el-transition-function-fast-bezier, ease); }
 .cjxt-vlist-toggle { flex: 0 0 auto; width: 14px; text-align: center; cursor: pointer; user-select: none; }
 .cjxt-vlist-label { overflow: hidden; text-overflow: ellipsis; }
 .cjxt-vlist-row:hover { background: var(--el-fill-color-light, #f5f7fa); }
@@ -35,3 +37,5 @@
 .el-table-v2 .cjxt-vlist-row:hover { background: var(--el-table-row-hover-bg-color, #f5f7fa); }
 .el-table-v2 .cjxt-vlist-row.is-striped { background: var(--el-fill-color-lighter, #fafafa); }
 .el-table-v2__empty { padding: 40px; text-align: center; color: var(--el-text-color-secondary, #909399); }
+
+@media (prefers-reduced-motion: reduce) { .cjxt-vlist-row { animation: none; } }
