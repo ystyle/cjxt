@@ -33,4 +33,20 @@ agent-browser eval "(() => { const b=[...document.querySelectorAll('.el-button')
 sleep 0.3
 agent-browser eval "(() => { const m=document.querySelector('.el-message'); return !!m && m.getAttribute('data-cjxt-leave') === 'fade'; })()" | grep -q true || fail 'message leave marker missing'
 
+
+# 4) Popconfirm enter
+agent-browser eval "(() => { const t=document.querySelector('.el-popconfirm-trigger'); t.click(); return 'ok'; })()" >/dev/null
+sleep 0.05
+agent-browser eval "(() => { const p=[...document.querySelectorAll('.el-popper')].find(x=>x.querySelector('.el-popconfirm')); return !!p && p.className.includes('el-fade-in-enter-active'); })()" | grep -q true || fail 'popconfirm enter transition missing'
+
+# 5) Dropdown is-open transition
+agent-browser eval "(() => { const b=[...document.querySelectorAll('.el-dropdown__trigger')].find(x=>x.textContent.includes('打开 Dropdown')); ui.send({type:'action', name:b.getAttribute('data-action-click'), params:{}, sessionId:ui.sessionId}); return 'ok'; })()" >/dev/null
+sleep 0.3
+agent-browser eval "!!document.querySelector('.el-dropdown__popper.is-open')" | grep -q true || fail 'dropdown is-open missing'
+
+# 6) Notification leave marker
+agent-browser eval "(() => { const b=[...document.querySelectorAll('.el-button')].find(x=>x.textContent.trim()==='Notification'); ui.send({type:'action', name:b.getAttribute('data-action-click'), params:{}, sessionId:ui.sessionId}); return 'ok'; })()" >/dev/null
+sleep 0.3
+agent-browser eval "(() => { const n=document.querySelector('.el-notification'); return !!n && n.getAttribute('data-cjxt-leave') === 'fade'; })()" | grep -q true || fail 'notification leave marker missing'
+
 echo "motion-smoke PASS"
