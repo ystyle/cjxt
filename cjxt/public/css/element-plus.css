@@ -305,6 +305,10 @@
   animation-timing-function: var(--el-transition-function-ease-in-out-bezier);
 }
 
+.cjxt-collapse-wrap {
+  transition: max-height var(--el-transition-duration) ease-in-out;
+}
+
 .el-icon--right {
   margin-left: 5px;
 }

@@ -197,3 +197,7 @@
   animation-duration: getCssVar('transition-duration');
   animation-timing-function: getCssVar('transition-function-ease-in-out-bezier');
 }
+
+.cjxt-collapse-wrap {
+  transition: max-height getCssVar('transition-duration') ease-in-out;
+}

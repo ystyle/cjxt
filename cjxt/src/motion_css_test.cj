@@ -27,5 +27,6 @@ public class MotionCssTest {
         @Expect(_componentCSS.contains(".el-dropdown-menu__item"), true)
         @Expect(_componentCSS.contains(".el-select-dropdown__item"), true)
         @Expect(_componentCSS.contains("::view-transition-old(root)"), true)
+        @Expect(_componentCSS.contains(".cjxt-collapse-wrap"), true)
     }
 }

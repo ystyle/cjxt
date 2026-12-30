@@ -98,14 +98,14 @@ public class CollapseItem <: Component {
         // 代价：展开态 max-height 是估值而非精确内容高度，若内容超过 100vh 会被截断——
         // 折叠面板的场景基本不会超过一屏，且 EP 的 auto 也依赖 JS 才能做到。
         let wrapStyle = if (active) {
-            "max-height:100vh;transition:max-height var(--el-transition-duration, 0.3s) ease-in-out"
+            "max-height:100vh"
         } else {
-            "max-height:0;overflow:hidden;transition:max-height var(--el-transition-duration, 0.3s) ease-in-out"
+            "max-height:0;overflow:hidden"
         }
         let wrap = VNode("div", [
             VNode("div", this._children, attrs: Some(HashMap<String, String>([("class", "el-collapse-item__content")]))),
         ], attrs: Some(HashMap<String, String>([
-            ("class", "el-collapse-item__wrap"),
+            ("class", "el-collapse-item__wrap cjxt-collapse-wrap"),
             ("role", "region"),
             ("aria-hidden", if (active) { "false" } else { "true" }),
             ("style", wrapStyle),
