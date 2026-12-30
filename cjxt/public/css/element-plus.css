@@ -299,6 +299,12 @@
   animation: cjxt-fade-in var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier);
 }
 
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--el-transition-duration);
+  animation-timing-function: var(--el-transition-function-ease-in-out-bezier);
+}
+
 .el-icon--right {
   margin-left: 5px;
 }

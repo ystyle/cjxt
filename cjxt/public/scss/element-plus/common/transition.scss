@@ -191,3 +191,9 @@
   animation: cjxt-fade-in getCssVar('transition-duration-fast')
     getCssVar('transition-function-fast-bezier');
 }
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: getCssVar('transition-duration');
+  animation-timing-function: getCssVar('transition-function-ease-in-out-bezier');
+}
