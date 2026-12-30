@@ -17,6 +17,7 @@ public class Popconfirm <: Component {
     var _confirmText: String = "确定"
     var _cancelText: String = "取消"
     var _width: Int64 = 150
+    var _duration: Int64 = 0
     var _confirmH: Option<ActionHandler> = None
     var _cancelH: Option<ActionHandler> = None
 
@@ -27,6 +28,7 @@ public class Popconfirm <: Component {
     public func confirmButtonText(t: String): Popconfirm { this._confirmText = t; this }
     public func cancelButtonText(t: String): Popconfirm { this._cancelText = t; this }
     public func width(w: Int64): Popconfirm { this._width = w; this }
+    public func duration(ms: Int64): Popconfirm { this._duration = ms; this }
     public func onConfirm(h: ActionHandler): Popconfirm { this._confirmH = Some(h); this }
     public func onCancel(h: ActionHandler): Popconfirm { this._cancelH = Some(h); this }
 
@@ -37,6 +39,7 @@ public class Popconfirm <: Component {
         props["confirmButtonText"] = this._confirmText
         props["cancelButtonText"] = this._cancelText
         props["width"] = this._width
+        if (this._duration > 0) { props["duration"] = this._duration }
         var node = ClientComponentNode("Popconfirm", props)
         match (this._confirmH) {
             case Some(h) => node = node.on("confirm", h)

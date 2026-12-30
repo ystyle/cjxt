@@ -45,4 +45,9 @@ public class Popover {
         _props["disabled"] = v
         this
     }
+
+    public func duration(ms: Int64): Popover {
+        _props["duration"] = ms
+        this
+    }
 }

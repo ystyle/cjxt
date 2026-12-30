@@ -35,7 +35,7 @@
                 if (props.disabled) return;
                 showTimer = setTimeout(() => {
                     if (window.CJXT && window.CJXT.transition) {
-                        window.CJXT.transition(popper, { mode: 'enter', display: 'block' });
+                        window.CJXT.transition(popper, { mode: 'enter', display: 'block', duration: props.duration || 200 });
                     } else {
                         popper.style.display = 'block';
                     }
@@ -75,7 +75,7 @@
                         if (this._cleanup) { this._cleanup(); this._cleanup = null; }
                     };
                     if (window.CJXT && window.CJXT.transition) {
-                        window.CJXT.transition(popper, { mode: 'leave', onDone: finishHide });
+                        window.CJXT.transition(popper, { mode: 'leave', duration: props.duration || 200, onDone: finishHide });
                     } else {
                         finishHide();
                     }
@@ -115,7 +115,7 @@
                 const popper = this._popper;
                 this._popper = null;
                 if (window.CJXT && window.CJXT.transition && popper.style.display !== 'none') {
-                    window.CJXT.transition(popper, { mode: 'leave', onDone: () => popper.remove() });
+                    window.CJXT.transition(popper, { mode: 'leave', duration: props.duration || 200, onDone: () => popper.remove() });
                 } else {
                     popper.remove();
                 }

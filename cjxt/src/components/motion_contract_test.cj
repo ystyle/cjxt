@@ -27,6 +27,17 @@ public class MotionContractTest {
     }
 
     @TestCase
+    public func testClientDurationProps(): Unit {
+        let handlers = HashMap<String, ActionHandler>()
+        let tip = serializeSubtree(Tooltip("t", "x").duration(450).render(), handlers)
+        @Expect(tip.contains("\"duration\":450"), true)
+        let pop = serializeSubtree(Popover("t", "x", "").duration(300).render(), handlers)
+        @Expect(pop.contains("\"duration\":300"), true)
+        let pc = serializeSubtree(Popconfirm("t", "x").duration(250).render(), handlers)
+        @Expect(pc.contains("\"duration\":250"), true)
+    }
+
+    @TestCase
     public func testSelectLeaveMarker(): Unit {
         let select = Select([SelectOption([text("A")], "a")]).bindOpen(Signal<Bool>(true))
         @Expect(motionRenderJson(select).contains("data-cjxt-leave"), true)

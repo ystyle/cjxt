@@ -292,6 +292,7 @@ if (document.startViewTransition) {
 
 - 已增加 `prefers-reduced-motion` 全局降级；
 - 已增加 `AppConfig(motion: false)` 全局动效关闭（body 标记 `data-cjxt-motion="off"`，CSS/JS 同时降级）；
+- Tooltip / Popover / Popconfirm 支持 `.duration(ms)` 组件级过渡时长；
 - 已增加 `CJXT.transition` helper（enter/leave、取消、超时兜底、reduced-motion）；
 - Tooltip / Popover / Popconfirm 已接入 EP `el-fade-in-*` 过渡；
 - Dropdown 改为持久节点 + `is-open` 状态类，使用 CSS opacity/transform 过渡；

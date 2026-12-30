@@ -47,6 +47,14 @@ CJXT.transition(popper, {
 
 默认复用 `el-fade-in-enter-active` / `el-fade-in-enter-from` / `el-fade-in-leave-active`。
 
+Tooltip / Popover / Popconfirm 支持组件级时长：
+
+```cangjie
+Tooltip("提示", "悬停").duration(400)
+Popover("内容", "点击", "").duration(300)
+Popconfirm("确认?", "删除").duration(250)
+```
+
 helper 会：
 
 - 监听 `transitionend`，超时兜底

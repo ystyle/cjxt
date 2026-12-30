@@ -39,4 +39,9 @@ public class Tooltip {
         _props["disabled"] = v
         this
     }
+
+    public func duration(ms: Int64): Tooltip {
+        _props["duration"] = ms
+        this
+    }
 }
