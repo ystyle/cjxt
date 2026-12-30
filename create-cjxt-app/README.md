@@ -43,7 +43,7 @@ create-cjxt-app add docker ./my-app --dry-run
 
 | 选项 | 说明 |
 |---|---|
-| `-t, --template <name>` | 模板：`minimal` / `web` / `showcase` / `mcp` |
+| `-t, --template <name>` | 模板：`minimal` / `web` / `showcase` / `mcp` / `charts` |
 | `-f, --features <a,b,c>` | 特性列表（逗号分隔；默认取模板的 `default_features`） |
 | `-y, --yes` | 使用默认值（不指定 `--template` 时用 `minimal`） |
 | `--cjxt-version <ver>` | 覆盖 `cjxt` 依赖版本（默认内置 `DEFAULT_CJXT_VERSION`） |
@@ -55,7 +55,8 @@ create-cjxt-app add docker ./my-app --dry-run
 ## 模板与特性
 
 - 模板：`minimal`（单页 Counter）、`web`（多页路由 + CSS 模块 + 组件库）、
-  `showcase`（组件演示页）、`mcp`（MCP 端点 + cjxt 控制台同端口）
+  `showcase`（组件演示页）、`mcp`（MCP 端点 + cjxt 控制台同端口）、
+  `charts`（cjxt-charts 图表示例）
 - 特性：`components`（`UseComponent()`）、`auth`、`upload`、`mcp`（add 用）、`docker`、`ci`、`test`
 
 > 规划中：`desktop`（cj-tauri 适配，等 cj-tauri 上中心仓）与 `wasm`（wasm island，等 cjcj 工具链产品化）标 preview，暂未提供。

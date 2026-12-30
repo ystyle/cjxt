@@ -19,6 +19,7 @@ path-option = ["${CANGJIE_STDX_PATH}"]
 
 [dependencies]
 cjxt = { path = "../cjxt" }
+cjxt_charts = "0.1.0"
 
 [replace]
   cjxt_shared = { path = "../cjxt_shared" }

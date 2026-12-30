@@ -4,10 +4,11 @@ import cjxt.*
 import std.env.getVariable
 import cjxt.components.*
 import examples.showcase.{ShowcaseState, siteCss}
+import cjxt_charts.*
 
 main() {
     startUploadCleanup("uploads")
-    App()
+    let app = App()
         // 样式统一走 cssBlobs（见 shared.cj 的 siteCss 注释）：
         // UseComponent() 内联组件库（EP）样式，addCSS(siteCss()) 内联演示站自己的样式。
         // HTTP 与 file:// 两种承载都自动成立，不需要 cssBundle/serveStatic。
@@ -30,7 +31,9 @@ main() {
         .sessionContext<SessionDemoContext>({ m => SessionDemoContext(m) })
         .auth({ t => validateDemoToken(t) })
         // 端口可用 CJXT_PORT 覆盖（本机 8080 常被其它实例占用，验证时用别的端口）
-        .host("0.0.0.0").port(portFromEnv()).serve()
+        .host("0.0.0.0").port(portFromEnv())
+    Charts.register(app)
+    app.serve()
 }
 
 /** 演示站端口：默认 8080，可用 CJXT_PORT 覆盖 */

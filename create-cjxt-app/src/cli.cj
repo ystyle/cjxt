@@ -23,7 +23,7 @@ create-cjxt-app —— cjxt 应用脚手架
   create-cjxt-app list-features
 
 选项:
-  -t, --template <name>      模板：minimal | web
+  -t, --template <name>      模板：minimal | web | showcase | mcp | charts
   -f, --features <a,b,c>     特性列表（逗号分隔；默认取模板的 default_features）
   -y, --yes                  使用默认值，不进入交互向导
       --cjxt-version <ver>   覆盖 cjxt 依赖版本（默认 ${DEFAULT_CJXT_VERSION}）

@@ -1,0 +1,5 @@
+name = "charts"
+title = "图表示例"
+description = "cjxt-charts 折线/柱状/饼图/散点示例（独立图表库）"
+features = ["components", "docker", "ci", "test"]
+default_features = ["components"]

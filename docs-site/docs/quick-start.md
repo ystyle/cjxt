@@ -51,6 +51,7 @@ create-cjxt-app my-app --template web --yes --dry-run
 | `web` | 多页路由 + CSS 模块 + 组件库 |
 | `showcase` | 组件演示页 |
 | `mcp` | MCP 端点 `/mcp` + cjxt 控制台同端口 |
+| `charts` | cjxt-charts 图表示例（折线/柱状/饼图/散点） |
 
 可用特性：
 
