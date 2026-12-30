@@ -22,6 +22,49 @@ cjxt 的动效不新增一套协议，也不引入动画框架，按「谁拥有
   - 浮层关闭时服务端直接移除节点，CSS 没有机会播放 leave；
   - 组件没有统一的 enter/leave helper，也没有 `prefers-reduced-motion` 降级。
 
+## 2.1 EP SCSS 现有动效盘点
+
+结论：**EP SCSS 已经带了一套可复用的动效资产，不需要重新发明 transition 类**；当前问题主要是「组件没接上」。
+
+### 已有资产
+
+- `cjxt/public/scss/element-plus/common/transition.scss`
+  - `.fade-in-linear-enter-active / leave-active / enter-from / leave-to`
+  - `.el-fade-in-enter-active / leave-active / enter-from`
+  - `.el-zoom-in-center-* / zoom-in-top-* / zoom-in-bottom-* / zoom-in-left-*`
+  - `.collapse-transition`、`.el-collapse-transition-enter-active / leave-active`
+  - `.horizontal-collapse-transition`
+  - `.el-list-enter-active / leave-active / enter-from / leave-to`
+  - `.el-opacity-transition`
+- `common/var.scss` 定义了 `$transition`、`$transition-duration`、`$transition-function-*`，编译后对应 `--el-transition-duration`、`--el-transition-fade`、`--el-transition-md-fade` 等 CSS 变量。
+- `common/popup.scss` 有遮罩动画 `v-modal-in / v-modal-out`。
+- 组件级 SCSS 已经带了 transition，例如：
+  - `button.scss`、`checkbox.scss`、`switch.scss`
+  - `collapse-item.scss`、`card.scss`、`calendar.scss`
+  - `carousel.scss`、`cascader.scss`、`anchor.scss`、`alert.scss`
+- 这些规则已经编进 `cjxt/public/css/element-plus.css`，运行时可直接使用。
+
+### 现状缺口
+
+| 项目 | 现状 | 说明 |
+|---|---|---|
+| 状态 class | 部分已接 | `Switch` / `Checkbox` / `Collapse` 已有 `is-checked` / `is-active` 等，CSS transition 可直接生效 |
+| 组件 hover/focus | 基本可用 | 只要组件输出正确的 `is-focus` / `is-active` / `is-disabled`，SCSS 里的 transition 会自动工作 |
+| Collapse 高度动画 | 未接 | SCSS 有 `collapse-transition` 类，但 cjxt 没有在展开/收起时添加 enter/leave class |
+| 浮层 enter/leave | 未接 | EP 的 `el-fade-in` / `el-zoom-in-*` 类需要 JS 切换，cjxt 的浮层目前没有 transition helper |
+| `prefers-reduced-motion` | 未加 | SCSS/编译 CSS 都没有降级规则 |
+
+### 对 Phase 1 的影响
+
+- **不要另造一套 transition class**：优先复用 `common/transition.scss` 的类名和 `--el-transition-*` 变量。
+- Phase 1 的重点从「写 CSS」变成：
+  1. 审计组件是否输出正确的状态 class；
+  2. 给 Collapse 等内容区接 `collapse-transition`；
+  3. 给浮层接 `el-fade-in` / `el-zoom-in-*` 的 enter/leave class（helper 放到 Phase 2）；
+  4. 增加 `prefers-reduced-motion`；
+  5. 用 CSS 契约测试锁定这些已有规则没有被破坏。
+- 只有 EP 没有覆盖的交互（如新的拖拽/图表动画）才补 cjxt 自有 token。
+
 ## 3. 设计原则
 
 1. **服务端只表达目标状态**：不发送 duration、不按帧发送动画状态，不在服务端 sleep。
