@@ -23,6 +23,7 @@ let NAV_ITEMS: Array<(String, String)> = [
     ("/showcase", "组件库"),
     ("/session", "用户会话"),
     ("/motion", "动效"),
+    ("/charts", "图表"),
 ]
 
 /**
@@ -36,7 +37,7 @@ public func siteLayout(page: IComponent): IComponent {
     // 组件库页面自带 1100px 的 .showcase-wrap；套在 640px 的 .container 里会被挤成窄条，
     // 属性表 160+260px 的列直接溢出成竖排字。
     let path = layoutPath()
-    let containerCls = if (path == "/showcase" || path == "/motion") { cls("container-wide") } else { cls("container") }
+    let containerCls = if (path == "/showcase" || path == "/motion" || path == "/charts") { cls("container-wide") } else { cls("container") }
     kids.add(div([page], attrs: Some(HashMap<String, String>([("class", containerCls)]))))
     div(kids.toArray())
 }
@@ -46,11 +47,16 @@ func siteHeader(): IComponent {
     let kids = ArrayList<IComponent>()
     kids.add(div([text("cjxt 演示站")],
         attrs: Some(HashMap<String, String>([("class", cls("brand"))]))))
-    let tabs = ArrayList<IComponent>()
+    let menu = Menu().mode(MenuMode.Horizontal)
     for ((path, title) in NAV_ITEMS) {
-        tabs.add(navTab(path, title, isActive(path)))
+        let target = path
+        let handler: ActionHandler = { ctx =>
+            ctx.route.push(target)
+            PatchResult.ReRender
+        }
+        menu.add(MenuItem(title, [text(title)]).active(isActive(path)).onClick(handler))
     }
-    kids.add(div(tabs.toArray(), attrs: Some(HashMap<String, String>([("class", cls("tabs"))]))))
+    kids.add(menu)
     div(kids.toArray(), attrs: Some(HashMap<String, String>([("class", cls("site-header"))])))
 }
 
