@@ -239,6 +239,7 @@ if (document.startViewTransition) {
 - 触发打开/关闭，检查 `getComputedStyle(el).transitionDuration` 与 `transitionend`；
 - 断言关闭动画期间节点仍在 DOM，动画结束后才移除；
 - 用 `agent-browser` 模拟 `prefers-reduced-motion`，确认直接到终态；
+- 已提供 `scripts/motion-smoke.sh`：覆盖 Tooltip enter/leave、Dialog 打开/关闭 leave、Message 标记；
 - 快速重复开关，确认旧动画被取消且不残留。
 
 ### 回归边界
