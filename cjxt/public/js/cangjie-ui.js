@@ -182,7 +182,11 @@ class CangjieUI {
         if (target.querySelectorAll) {
             target.querySelectorAll('[data-cjxt-placeholder]').forEach((p) => this.removeTeleportTarget(p));
         }
-        if (target.parentNode) target.parentNode.removeChild(target);
+        if (target.hasAttribute('data-cjxt-leave')) {
+            this.removeWithLeave(target);
+        } else if (target.parentNode) {
+            target.parentNode.removeChild(target);
+        }
     }
     disposeTeleports(root) {
         if (!root) return;
@@ -789,8 +793,12 @@ class CangjieUI {
             const extra = existing[existing.length - 1];
             const oldComp = extra && extra.__cjxtComp;
             if (oldComp && typeof oldComp.destroy === 'function') oldComp.destroy(extra);
-            this.disposeTeleports(extra);
-            if (extra && extra.parentNode === parentEl) parentEl.removeChild(extra);
+            if (extra && !extra.__cjxtTeleportTarget && extra.hasAttribute('data-cjxt-leave')) {
+                this.removeWithLeave(extra);
+            } else {
+                this.disposeTeleports(extra);
+                if (extra && extra.parentNode === parentEl) parentEl.removeChild(extra);
+            }
             existing.pop();
         }
     }
@@ -1407,6 +1415,29 @@ class CangjieUI {
         for (const ev in node.actions || {}) {
             el.setAttribute('data-action-' + ev, node.actions[ev]);
         }
+    }
+
+    removeWithLeave(el) {
+        if (!el) return;
+        if (!el.hasAttribute('data-cjxt-leave')) {
+            if (el.parentNode) el.parentNode.removeChild(el);
+            return;
+        }
+        const reduced = typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced || !el.isConnected) {
+            if (el.parentNode) el.parentNode.removeChild(el);
+            return;
+        }
+        if (el.__cjxtLeaving) return;
+        el.__cjxtLeaving = true;
+        el.style.pointerEvents = 'none';
+        if (el.parentNode) el.parentNode.removeChild(el);
+        document.body.appendChild(el);
+        this.transition(el, {
+            mode: 'leave',
+            onDone: () => { el.remove(); }
+        });
     }
 
     // ============ wasm island 宿主（Phase 3） ============

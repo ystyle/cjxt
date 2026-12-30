@@ -115,6 +115,6 @@ public class Dialog <: Component {
         ])))
         content.add(dialogWrapper)
 
-        VNode("div", content.toArray(), attrs: Some(HashMap<String, String>([("class", "el-overlay-root")])))
+        VNode("div", content.toArray(), attrs: Some(HashMap<String, String>([("class", "el-overlay-root"), ("data-cjxt-leave", "fade")])))
     }
 }

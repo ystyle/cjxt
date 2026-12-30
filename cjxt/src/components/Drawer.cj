@@ -129,6 +129,6 @@ public class Drawer <: Component {
         ])))
         content.add(drawerWrapper)
 
-        VNode("div", content.toArray(), attrs: Some(HashMap<String, String>([("class", "el-overlay-root")])))
+        VNode("div", content.toArray(), attrs: Some(HashMap<String, String>([("class", "el-overlay-root"), ("data-cjxt-leave", "fade")])))
     }
 }
