@@ -16,7 +16,7 @@ class MotionPage <: Component {
         this.state = ctx.getState<ShowcaseState>()
     }
     public func render(): IComponent {
-        div(this.demoMotionSections(), attrs: Some(HashMap<String, String>([("class", cls("showcase-demo"))])))
+        div(this.demoMotionSections(), attrs: Some(HashMap<String, String>([("class", cls("motion-page"))])))
     }
     func demoMotionSections(): Array<IComponent> {
         demoMotion(this.state)

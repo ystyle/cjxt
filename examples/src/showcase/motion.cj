@@ -13,14 +13,13 @@ let motionSelectValue = Signal<String>("a")
 public func demoMotion(st: ShowcaseState): Array<IComponent> {
     let mq = MessageQueue(st.messageItems)
     let nq = NotificationQueue(st.notificationItems)
-    let rowStyle = "display:flex;gap:12px;flex-wrap:wrap;align-items:center"
     [
         demoSection("Tooltip / Popover / Popconfirm", [
             div([
-                Tooltip("提示内容", "悬停 Tooltip"),
-                Popover("点击内容", "点击 Popover", ""),
-                Popconfirm("确定删除？", "Popconfirm"),
-            ], attrs: Some(HashMap<String, String>([("style", rowStyle)]))),
+                VNode("span", [Tooltip("提示内容", "悬停 Tooltip")]),
+                VNode("span", [Popover("点击内容", "点击 Popover", "")]),
+                VNode("span", [Popconfirm("确定删除？", "Popconfirm")]),
+            ], attrs: Some(HashMap<String, String>([("class", cls("motion-row"))]))),
         ]),
         demoSection("Dropdown", [
             div([
@@ -28,7 +27,7 @@ public func demoMotion(st: ShowcaseState): Array<IComponent> {
                     DropdownItem().content("编辑").command("edit"),
                     DropdownItem().content("删除").command("del"),
                 ]),
-            ], attrs: Some(HashMap<String, String>([("style", rowStyle)]))),
+            ], attrs: Some(HashMap<String, String>([("class", cls("motion-row"))]))),
         ]),
         demoSection("Dialog / Drawer / MessageBox（打开 + 关闭过渡）", [
             div([
@@ -38,13 +37,13 @@ public func demoMotion(st: ShowcaseState): Array<IComponent> {
                 Dialog([VNode("p", [text("Dialog 内容")])]).visible(motionDialog).title("Dialog"),
                 Drawer([VNode("p", [text("Drawer 内容")])]).visible(motionDrawer).title("Drawer"),
                 MessageBox(motionMessage).title("提示").message("MessageBox 内容"),
-            ], attrs: Some(HashMap<String, String>([("style", rowStyle)]))),
+            ], attrs: Some(HashMap<String, String>([("class", cls("motion-row"))]))),
         ]),
         demoSection("Message / Notification", [
             div([
                 Button("Message").onClick({ ctx => mq.success("Message 动效") }),
                 Button("Notification").onClick({ ctx => nq.success("通知", "Notification 动效") }),
-            ], attrs: Some(HashMap<String, String>([("style", rowStyle)]))),
+            ], attrs: Some(HashMap<String, String>([("class", cls("motion-row"))]))),
             MessageHost().bind(st.messageItems),
             NotificationHost().bind(st.notificationItems),
         ]),
@@ -55,7 +54,7 @@ public func demoMotion(st: ShowcaseState): Array<IComponent> {
                     SelectOption([text("选项 B")], "b"),
                     SelectOption([text("选项 C")], "c"),
                 ]).bind(motionSelectValue).placeholder("选择一项"),
-            ], attrs: Some(HashMap<String, String>([("style", rowStyle)]))),
+            ], attrs: Some(HashMap<String, String>([("class", cls("motion-row"))]))),
         ]),
     ]
 }

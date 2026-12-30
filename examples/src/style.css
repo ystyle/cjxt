@@ -61,3 +61,10 @@ select.input { appearance: auto; }
 .progress-line-group { display: flex; flex-direction: column; gap: 18px; width: 100%; }
 .progress-circle-group { display: flex; flex-wrap: wrap; gap: 32px; }
 .statistic-row { display: flex; gap: 48px; flex-wrap: wrap; }
+
+/* 动效页：每个 demoSection 作为独立小章节卡片 */
+.motion-page { display: flex; flex-direction: column; gap: 16px; }
+.motion-page .demo-section { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 20px 24px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+.motion-page .demo-section-title { font-size: 15px; font-weight: 700; color: #111827; padding-left: 10px; border-left: 3px solid #4f46e5; }
+.motion-page .demo-content { gap: 14px; }
+.motion-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
