@@ -22,7 +22,7 @@ public func demoMotion(st: ShowcaseState): Array<IComponent> {
         ]),
         demoSection("Dropdown", [
             div([
-                Dropdown(button(text("打开 Dropdown"))).menu([
+                Dropdown(Button("打开 Dropdown")).menu([
                     DropdownItem().content("编辑").command("edit"),
                     DropdownItem().content("删除").command("del"),
                 ]),
@@ -30,9 +30,9 @@ public func demoMotion(st: ShowcaseState): Array<IComponent> {
         ]),
         demoSection("Dialog / Drawer / MessageBox（打开 + 关闭过渡）", [
             div([
-                button(text("打开 Dialog")).onClick({ ctx => motionDialog.set(true); PatchResult.ReRender }),
-                button(text("打开 Drawer")).onClick({ ctx => motionDrawer.set(true); PatchResult.ReRender }),
-                button(text("打开 MessageBox")).onClick({ ctx => motionMessage.set(true); PatchResult.ReRender }),
+                Button("打开 Dialog").onClick({ ctx => motionDialog.set(true) }),
+                Button("打开 Drawer").onClick({ ctx => motionDrawer.set(true) }),
+                Button("打开 MessageBox").onClick({ ctx => motionMessage.set(true) }),
                 Dialog([VNode("p", [text("Dialog 内容")])]).visible(motionDialog).title("Dialog"),
                 Drawer([VNode("p", [text("Drawer 内容")])]).visible(motionDrawer).title("Drawer"),
                 MessageBox(motionMessage).title("提示").message("MessageBox 内容"),
