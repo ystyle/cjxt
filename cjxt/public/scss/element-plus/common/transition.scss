@@ -135,3 +135,21 @@
     scroll-behavior: auto !important;
   }
 }
+
+@keyframes cjxt-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.el-select__popper,
+.el-picker__popper,
+.el-cascader__dropdown {
+  animation: cjxt-pop-in getCssVar('transition-duration-fast')
+    getCssVar('transition-function-fast-bezier');
+}

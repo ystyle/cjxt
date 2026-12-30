@@ -366,14 +366,14 @@ public class Select <: Component {
 
         if (visible.size == 0) {
             let empty = VNode("div", [text("无数据")], attrs: Some(HashMap<String, String>([("class", "el-select-dropdown__empty")])))
-            return VNode("div", [empty], attrs: Some(HashMap<String, String>([("class", popperCls), ("style", "position:absolute;top:100%;left:0;right:0;z-index:100")])))
+            return VNode("div", [empty], attrs: Some(HashMap<String, String>([("class", popperCls), ("style", "position:absolute;top:100%;left:0;right:0;z-index:100"), ("data-cjxt-leave", "fade")])))
         }
 
         let items = ArrayList<IComponent>()
         let visibleIdx = this.buildDropdownItems(items, visible, highlight)
         let list = VNode("ul", items.toArray(), attrs: Some(HashMap<String, String>([("class", "el-select-dropdown__list"), ("role", "listbox"), ("aria-orientation", "vertical")])))
         let wrap = VNode("div", [list], attrs: Some(HashMap<String, String>([("class", "el-select-dropdown__wrap")])))
-        VNode("div", [wrap], attrs: Some(HashMap<String, String>([("class", popperCls), ("style", "position:absolute;top:100%;left:0;right:0;z-index:100")])))
+        VNode("div", [wrap], attrs: Some(HashMap<String, String>([("class", popperCls), ("style", "position:absolute;top:100%;left:0;right:0;z-index:100"), ("data-cjxt-leave", "fade")])))
     }
 
     // 按 children 顺序（含分组展开/过滤）生成选项 DOM；返回可见项数（高亮用）

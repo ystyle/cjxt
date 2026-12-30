@@ -294,6 +294,7 @@ if (document.startViewTransition) {
 - Tooltip / Popover / Popconfirm 已接入 EP `el-fade-in-*` 过渡；
 - Dropdown 改为持久节点 + `is-open` 状态类，使用 CSS opacity/transform 过渡；
 - Dialog / Drawer / MessageBox 标记 `data-cjxt-leave`，移除时由 CangjieUI 播放 leave 过渡并延迟移除；
+- Select / DatePicker / Cascader 面板标记 `data-cjxt-leave`，并复用 pop-in 进入动画；TimePicker 仍是持久节点 + display 切换，待改。
 - 修复首屏客户端组件注册顺序：先 flush pending，再 init 渲染首屏；
 - 后续仍待处理：Dialog / Drawer / MessageBox 的关闭动画，Select / DatePicker / TimePicker / Cascader 面板，VirtualList 与页面切换。
 

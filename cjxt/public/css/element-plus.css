@@ -254,6 +254,22 @@
     scroll-behavior: auto !important;
   }
 }
+@keyframes cjxt-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.el-select__popper,
+.el-picker__popper,
+.el-cascader__dropdown {
+  animation: cjxt-pop-in var(--el-transition-duration-fast) var(--el-transition-function-fast-bezier);
+}
+
 .el-icon--right {
   margin-left: 5px;
 }
