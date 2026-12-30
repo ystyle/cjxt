@@ -35,7 +35,11 @@
 
             const show = () => {
                 if (props.disabled) return;
-                popper.style.display = 'block';
+                if (window.CJXT && window.CJXT.transition) {
+                    window.CJXT.transition(popper, { mode: 'enter', display: 'block' });
+                } else {
+                    popper.style.display = 'block';
+                }
                 if (this._cleanup) this._cleanup();
                 this._cleanup = FloatingUIDOM.autoUpdate(trigger, popper, () => {
                     FloatingUIDOM.computePosition(trigger, popper, {
@@ -49,8 +53,15 @@
             };
 
             const hide = () => {
-                popper.style.display = 'none';
-                if (this._cleanup) { this._cleanup(); this._cleanup = null; }
+                const finishHide = () => {
+                    popper.style.display = 'none';
+                    if (this._cleanup) { this._cleanup(); this._cleanup = null; }
+                };
+                if (window.CJXT && window.CJXT.transition) {
+                    window.CJXT.transition(popper, { mode: 'leave', onDone: finishHide });
+                } else {
+                    finishHide();
+                }
             };
 
             const triggerType = props.trigger || 'click';

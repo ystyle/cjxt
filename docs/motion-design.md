@@ -50,7 +50,7 @@ cjxt 的动效不新增一套协议，也不引入动画框架，按「谁拥有
 |---|---|---|
 | 状态 class | 部分已接 | `Switch` / `Checkbox` / `Collapse` 已有 `is-checked` / `is-active` 等，CSS transition 可直接生效 |
 | 组件 hover/focus | 基本可用 | 只要组件输出正确的 `is-focus` / `is-active` / `is-disabled`，SCSS 里的 transition 会自动工作 |
-| Collapse 高度动画 | 未接 | SCSS 有 `collapse-transition` 类，但 cjxt 没有在展开/收起时添加 enter/leave class |
+| Collapse 高度动画 | 已有内联实现 | `Collapse.cj` 已用 `max-height` + inline transition；尚未统一到 EP `collapse-transition` 类 / token |
 | 浮层 enter/leave | 未接 | EP 的 `el-fade-in` / `el-zoom-in-*` 类需要 JS 切换，cjxt 的浮层目前没有 transition helper |
 | `prefers-reduced-motion` | 未加 | SCSS/编译 CSS 都没有降级规则 |
 
@@ -59,7 +59,7 @@ cjxt 的动效不新增一套协议，也不引入动画框架，按「谁拥有
 - **不要另造一套 transition class**：优先复用 `common/transition.scss` 的类名和 `--el-transition-*` 变量。
 - Phase 1 的重点从「写 CSS」变成：
   1. 审计组件是否输出正确的状态 class；
-  2. 给 Collapse 等内容区接 `collapse-transition`；
+  2. Collapse 已有内联 `max-height` 过渡，后续统一到 EP 类 / token；优先审计其它组件状态 class；
   3. 给浮层接 `el-fade-in` / `el-zoom-in-*` 的 enter/leave class（helper 放到 Phase 2）；
   4. 增加 `prefers-reduced-motion`；
   5. 用 CSS 契约测试锁定这些已有规则没有被破坏。
@@ -140,15 +140,14 @@ cjxt 的动效不新增一套协议，也不引入动画框架，按「谁拥有
 ```js
 // 语义草案
 CJXT.transition(el, {
+  mode: 'enter' | 'leave',
+  display: 'block',              // enter 时设置
   enterClass: 'el-fade-in-enter-active',
   enterFromClass: 'el-fade-in-enter-from',
-  enterToClass: 'el-fade-in-enter-to',
   leaveClass: 'el-fade-in-leave-active',
-  leaveFromClass: 'el-fade-in-leave-from',
-  leaveToClass: 'el-fade-in-leave-to',
+  leaveToClass: '',
   duration: 200,
-  onEnterDone: () => {},
-  onLeaveDone: () => el.remove()
+  onDone: () => {}
 });
 ```
 

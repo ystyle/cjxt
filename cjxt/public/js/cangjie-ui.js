@@ -120,13 +120,14 @@ class CangjieUI {
         // 服务端方法调用（call/result）：requestId → {resolve,reject,timer,owner}
         this._pendingCalls = new Map();
         this._callSeq = 0;
-        this.init();
         window.CJXT = {
             registerComponent: this.registerComponent.bind(this),
             registerIsland: this.registerIsland.bind(this),
+            transition: this.transition.bind(this),
         };
-        // 组件 JS（tooltip/popover）先于构造执行，注册函数已挂入待注册队列 → 统一 flush
+        // 组件 JS（tooltip/popover）先于构造执行，注册函数已挂入待注册队列 → 先 flush 再渲染首屏
         (window.__CJXT_PENDING__ || []).forEach((fn) => { try { fn(); } catch (e) { console.error('cjxt register:', e); } });
+        this.init();
     }
     init() {
         this.initPortal();
@@ -1024,6 +1025,72 @@ class CangjieUI {
     registerComponent(name, compClass) {
         window.__CJXT_COMPONENTS__ = window.__CJXT_COMPONENTS__ || {};
         window.__CJXT_COMPONENTS__[name] = compClass;
+    }
+
+    transition(el, options) {
+        if (!el) return;
+        const opts = options || {};
+        const mode = opts.mode === 'leave' ? 'leave' : 'enter';
+        const duration = opts.duration || 200;
+        if (opts.display) el.style.display = opts.display;
+        if (el.__cjxtTransitionCancel) {
+            el.__cjxtTransitionCancel();
+            el.__cjxtTransitionCancel = null;
+        }
+        const reduced = typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const enterActive = opts.enterClass || 'el-fade-in-enter-active';
+        const enterFrom = opts.enterFromClass || 'el-fade-in-enter-from';
+        const leaveActive = opts.leaveClass || 'el-fade-in-leave-active';
+        const leaveTo = opts.leaveToClass || '';
+        const removeClasses = (...names) => {
+            for (const name of names) {
+                if (name) el.classList.remove(name);
+            }
+        };
+        if (reduced) {
+            removeClasses(enterActive, enterFrom, leaveActive, leaveTo);
+            if (opts.onDone) opts.onDone();
+            return;
+        }
+        if (mode === 'enter') {
+            removeClasses(leaveActive, leaveTo);
+            el.classList.add(enterActive);
+            el.classList.add(enterFrom);
+            void el.offsetWidth;
+            el.classList.remove(enterFrom);
+        } else {
+            el.classList.add(leaveActive);
+            if (leaveTo) el.classList.add(leaveTo);
+        }
+        let done = false;
+        let timer = 0;
+        const cleanup = () => {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            el.removeEventListener('transitionend', onEnd);
+            el.__cjxtTransitionCancel = null;
+            if (mode === 'enter') {
+                removeClasses(enterActive, enterFrom);
+            } else {
+                removeClasses(leaveActive, leaveTo);
+            }
+            if (opts.onDone) opts.onDone();
+        };
+        const onEnd = (ev) => {
+            if (ev.target !== el) return;
+            cleanup();
+        };
+        el.addEventListener('transitionend', onEnd);
+        timer = setTimeout(cleanup, duration + 50);
+        el.__cjxtTransitionCancel = () => {
+            done = true;
+            clearTimeout(timer);
+            el.removeEventListener('transitionend', onEnd);
+            removeClasses(enterActive, enterFrom, leaveActive, leaveTo);
+            el.__cjxtTransitionCancel = null;
+        };
     }
     // 分割面板拖拽（EP splitter DOM）：pointer 拖动 → 按容器比例算面板新尺寸
     //    → bind 消息回传（rAF 节流），服务端写 sizes 信号后重渲染。

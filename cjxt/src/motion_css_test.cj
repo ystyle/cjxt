@@ -1,0 +1,17 @@
+// 动效基础契约：复用 EP transition 资产 + prefers-reduced-motion 降级。
+package cjxt
+
+import std.unittest.*
+import std.unittest.testmacro.*
+
+@Test
+public class MotionCssTest {
+    @TestCase
+    public func testEpTransitionAssetsAndReducedMotion() {
+        @Expect(_componentCSS.contains(".el-fade-in-enter-active"), true)
+        @Expect(_componentCSS.contains(".el-fade-in-leave-active"), true)
+        @Expect(_componentCSS.contains(".el-zoom-in-center-enter-active"), true)
+        @Expect(_componentCSS.contains("prefers-reduced-motion: reduce"), true)
+        @Expect(_componentCSS.contains("transition-duration: 0.01ms !important"), true)
+    }
+}
