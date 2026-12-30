@@ -29,7 +29,7 @@ let menuGroups: Array<MenuCategory> = [
     MenuCategory("反馈", ["Alert", "Message", "Notification", "Loading", "Skeleton", "MessageBox"]),
     MenuCategory("遮罩层", ["Dialog", "Drawer", "Tooltip", "Popover", "Popconfirm"]),
     MenuCategory("展示", ["Progress", "Avatar", "AvatarGroup", "Timeline", "Empty", "Descriptions", "Statistic", "Result", "Image", "Watermark", "Carousel"]),
-    MenuCategory("高级", ["Markdown", "AutoScroll", "Reactive", "VirtualList", "DomTx", "Tour", "ColorPicker", "ConfigProvider", "Chart", "Motion"]),
+    MenuCategory("高级", ["Markdown", "AutoScroll", "Reactive", "VirtualList", "DomTx", "Tour", "ColorPicker", "ConfigProvider", "Chart"]),
 ]
 
 @Page["/showcase", "组件库", noGuard, siteLayout]
@@ -140,7 +140,6 @@ class ShowcasePage <: Component {
             case "Tabs" => demoTabs(this.state)
             case "Markdown" => demoMarkdown(this.state)
             case "Chart" => demoChart(this.state)
-            case "Motion" => demoMotion(this.state)
             case "AutoScroll" => demoAutoScroll(this.state)
             case "Reactive" => demoReactive(this.state)
             case "VirtualList" => demoVirtualList(this.state)
@@ -230,7 +229,6 @@ class ShowcasePage <: Component {
             case "Tabs" => propsTabs()
             case "Markdown" => propsMarkdown()
             case "Chart" => propsChart()
-            case "Motion" => propsMotion()
             case "AutoScroll" => propsAutoScroll()
             case "Reactive" => propsReactive()
             case "VirtualList" => propsVirtualList()

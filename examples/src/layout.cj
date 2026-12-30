@@ -21,7 +21,6 @@ let NAV_ITEMS: Array<(String, String)> = [
     ("/inputs", "Inputs"),
     ("/todo", "Todo"),
     ("/showcase", "组件库"),
-    ("/virtual-list-island", "虚拟列表"),
     ("/session", "用户会话"),
     ("/motion", "动效"),
 ]
