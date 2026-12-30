@@ -35,6 +35,7 @@ export default defineConfig({
             { text: '表单与数据绑定', link: '/docs/basics/forms' },
             { text: 'VNode 与 DSL', link: '/docs/basics/vnode-dsl' },
             { text: 'CSS 体系', link: '/docs/basics/styling' },
+            { text: '动效与过渡', link: '/docs/basics/motion' },
             { text: '路由系统', link: '/docs/basics/routing' },
             { text: '前端组件', link: '/docs/basics/frontend-components' },
             { text: 'JS 客户端组件教程', link: '/docs/basics/client-component-tutorial' },
