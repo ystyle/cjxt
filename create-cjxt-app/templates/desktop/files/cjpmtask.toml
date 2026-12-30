@@ -1,0 +1,18 @@
+# cj-tauri 桌面模板任务（需要已安装 cjpm-task）
+version = "1.0"
+
+[tasks.vendor]
+cmd = "sh scripts/vendor.sh"
+description = "拉取 cj-tauri 到 vendor/（可重复执行）"
+
+[tasks.build]
+deps = ["vendor"]
+env = { CANGJIE_STDX = { sh = "sh scripts/stdx-path.sh" } }
+cmd = "cjpm build"
+description = "配好 dynamic stdx 并构建桌面应用"
+
+[tasks.run]
+deps = ["build"]
+env = { CANGJIE_STDX = { sh = "sh scripts/stdx-path.sh" } }
+cmd = "cjpm run"
+description = "构建并启动桌面应用"

@@ -52,6 +52,7 @@ create-cjxt-app my-app --template web --yes --dry-run
 | `showcase` | 组件演示页 |
 | `mcp` | MCP 端点 `/mcp` + cjxt 控制台同端口 |
 | `charts` | cjxt-charts 图表示例（折线/柱状/饼图/散点） |
+| `desktop` | cj-tauri 桌面应用（cjpm-task 拉取 vendor） |
 
 可用特性：
 

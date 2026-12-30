@@ -1,0 +1,5 @@
+name = "desktop"
+title = "桌面应用"
+description = "cj-tauri + cjxt 桌面应用（cjpm-task 拉取 cj-tauri vendor）"
+features = []
+default_features = []
